@@ -15,7 +15,7 @@ Such incremental self-improvement, where an agent needs to learn from a non-stat
 arXiv:2603.11653v3 [cs.LG] 11 Jul 2026
 
 
-Simple Recipe Works: Continual RL for VLA Models.
+ Simple Recipe Works: Continual RL for VLA Models.
 Pre-trained VLA Model
 Param-Efficient Adaptation
 On-Policy RL
@@ -43,7 +43,7 @@ How do existing CRL methods handle these aforementioned challenges? Does the int
 These findings are exciting because they reveal an unexpectedly simple yet highly effective path toward scalable lifelong adaptation in large VLAs. However, they are also quite puzzling, since they stand in stark contrast to previous results from the continual learning community, where Sequential Fine-Tuning typically leads to severe forgetting and thus low performance. Upon further investigation, we find that the robustness of naive finetuning emerges from the interplay between large pre-trained VLAs, LoRA-based parameter-efficient adaptation, and on-policy reinforcement learning. Rather than exacerbating instability, these components collectively make continual adaptation more stable, while synergistically preserving the learning plasticity. More specifically, our analysis finds that each of these three components mitigates catastrophic forgetting from a complementary perspective, and removing any single one of them causes a significant increase in forgetting. Taken
 
 
-Reinforcement Learning Journal 2026
+ Reinforcement Learning Journal 2026
 together, our results and analysis establish parameter-efficient Sequential Fine-Tuning as a simple but effective method for continual reinforcement learning with VLA models. These results, supported by our open-source implementation, offer a principled starting point for future work on scalable lifelong embodied intelligence.
 2 Background & Related Work
 Vision-Language-Action Models.VLA models unify visual perception, natural-language conditioning, and action generation in a single policy. They are typically trained on large-scale robot datasets by imitation learning which results in generalization capability across tasks and environments. A major family of models adoptsautoregressiveaction generation: RT-1, RT-2, and OpenVLA (Brohan et al.,2022;2023;Kim et al.,2024b) discretize actions into tokens and decode them auto-regressively conditioned on images and task instructions. A closely related variant usesaction chunking, where the policy predicts short action horizons at each decision step rather than a single action, with OpenVLA-OFT as a representative example (Kim et al.,2025). Another family of approaches usescontinuous generativeaction heads: diffusion-based policies generate actions through iterative denoising (Chi et al.,2023), while Pi-0 adopts a flow-matching head built on a vision-language backbone as an alternative continuous-action VLA design (Black et al.,2024).
@@ -53,7 +53,7 @@ Continual Reinforcement Learning.Continual reinforcement learning (CRL) (Pan et 
 Parameter-Efficient Fine-Tuning.Given the scale of modern generative models such as VLAs, full-parameter fine-tuning is often prohibitively expensive, especially in continual learning settings (Shi et al.,2025). This has motivated parameter-efficient fine-tuning (PEFT) (Fu et al.,2023; Ding et al.,2023;Li & Liang,2021;Hu et al.,2021), which adapts a pretrained network by updat
 
 
-Simple Recipe Works: Continual RL for VLA Models.
+ Simple Recipe Works: Continual RL for VLA Models.
 ing only a small subset of parameters while keeping the backbone weights frozen. Among various PEFT methods, the predominant approach is Low-Rank Adaptation (LoRA) (Hu et al.,2021;Liu et al.,2023b;Qiao & Mahdavi,2024). LoRA adapts a pretrained model by parameterizing weight updates as low-rank matrices while keeping the original pretrained weights frozen. Concretely, for a pretrained weight matrixW 0 ∈R d×k, LoRA parametrizes the adapted weight as
 W=W 0 +BA,
 whereB∈R d×r andA∈R r×k are trainable matrices with rankr≪min(d, k). After training, the LoRA weight can be easily merged into the original weight viaW new ←W 0 +BA.
@@ -83,7 +83,7 @@ Following the existing literature (Lopez-Paz & Ranzato,2017;Chaudhry et al.,2019
 2We note that, while some prior continual reinforcement learning formulations assume the task identity is latent or unobserved (Khetarpal et al.,2022), in our setting the task specification is directly provided as natural language input to the VLA model. Since the policy is explicitly conditioned onl, it is both natural and necessary to assume that the task instruction is observable to the agent.
 
 
-Reinforcement Learning Journal 2026
+ Reinforcement Learning Journal 2026
 (a) LB-Object (b) LB-Spatial (c) LB-Long (d) RoboCasa (e) Maniskill
 Figure 2: Our evaluation spans diverse tasks and benchmarks. Here we show one task from each benchmark. For visualization and description of all the tasks, see AppendixH. measures generalization. In addition, we introduceZero-Shot Success (ZS)as a new metric to measure the ability of the algorithm to retain pre-trained capabilities in the VLA. We describe these metrics in detail in the supplementary material (AppendixB).
 4 An Empirical Study of Continual RL for VLAs
@@ -95,7 +95,7 @@ CRL AlgorithmsWe focus our evaluation on eight algorithms spanning the dominant 
 Evaluation DomainsFor the first set of experiments, we evaluate on three benchmarks: liberoobject, libero-spatial, and libero-long-horizon. All three benchmarks consist of challenging robot
 
 
-Simple Recipe Works: Continual RL for VLA Models.
+ Simple Recipe Works: Continual RL for VLA Models.
 manipulation tasks, with each focusing on different aspects of knowledge transfer3. Although the LIBERO benchmarks provide expert demonstrations, we do not use these demonstrations during continual post-training, except in the ER method, where they are used for replay. In each of these tasks, the VLA model takes in an RGB image and a natural-language instruction, and outputs a sequence of 7-dimensional actions that controls the end-effector poses and the gripper state. We visualize these benchmarks in Fig.2, and refer the reader toLiu et al.(2023a) for a more detailed description of these tasks. We present the results in Table1.
 Table 1: Comparison of performance across CRL algorithms. Each number represent success rate of tasks (%). In addition to the metrics discussed in Sec.3.3, we report∆between the initial checkpoint and the final checkpoint to indicate performance change during training. Weboldthe highest-performing method for each metric, not including the multitask oracle.
 Domain/ MethodMetrics (%)
@@ -131,7 +131,7 @@ Across the three benchmarks, Sequential Fine-Tuning (Seq. FT) consistently achie
 3Note that while some recent papers claimed high success rate on the “libero benchmarks”, they are often ignoring the continual learning assumptions, training on the test tasks, training without considering the epoch limits, and/or training with expert demonstrations, which makes those results inapplicable to our problem setup.
 
 
-Reinforcement Learning Journal 2026
+ Reinforcement Learning Journal 2026
 12345 Tasks Learned
 50%
 60%
@@ -200,7 +200,7 @@ To examine the robustness of this phenomenon, we next introduce a series of cont
 To assess whether the strong performance of Sequential Fine-Tuning depends on specific benchmark configurations, we conduct additional experiments under controlled perturbations. We examine three axes of variation: (1) environmental perturbations that alter visual and state conditions, (2) changes in domain and model architecture, and (3) modifications to the task order in the continual sequence.
 
 
-Simple Recipe Works: Continual RL for VLA Models.
+ Simple Recipe Works: Continual RL for VLA Models.
 Table 2: Examining the consistency of Seq. FT performance across different perturbations. Webold the metrics for which Seq. FT outperforms the multitask oracle.
 Domain/ MethodMetrics (%)
 AVG↑∆AVG↑NBT↓FWT↑ZS↑∆ZS↑
@@ -231,7 +231,7 @@ Task Order Sensitivity.Finally, we investigate the sensitivity of Sequential Fin
 4We provide additional discussion about properties of flow-matching VLAs in Sec.4.4.2
 
 
-Reinforcement Learning Journal 2026
+ Reinforcement Learning Journal 2026
 alternative task sequences by permuting the order of tasks within the libero-spatial benchmark and repeat the continual training procedure.
 We evaluate Sequential Fine-Tuning and the multi-task oracle under these perturbations, and report the results for these experiments in Table2. Across all conditions, Seq. FT maintains strong performance. Specifically, theAVGof Seq. FT consistently show a big increase from the base model, and maintains a<5%gap with the multi-task oracle (which, as discussed in Sec.4.4.1, can be bridged). TheNBTstays below2%for all experiments, with frequent negative values, indicating the same absence of catastrophic forgetting that we noticed earlier. Finally, theZSperformance maintains a consistent edge over the multitask oracle, demonstrating the surprising ability of Seq. FT to boost generalization. Taken together, these robustness experiments indicate that the unexpected stability of Sequential Fine-Tuning is not a fragile artifact of benchmark design, but aconsistent pattern across environmental, architectural, and sequential variations.
 4.4 Additional Experiments and Discussions
@@ -253,7 +253,7 @@ As shown by these results,we can close this gap and reach on-par AVG with the mu
 In this work, we primarily consider VLA models with discrete auto-regressive action output that are structurally similar to LLMs and VLMs. While the same recipe can work for VLAs with diffusion head (as shown in Sec.4.3), we empirically found that the continuous diffusion head often requires more careful constraints (e.g. using a lower LoRA rank). We conjecture that this sensitivity stems from the continuous denoising objective and high expressivity of diffusion-based action heads, which may make them more prone to policy drift under flexible adaptation. We leave a more systematic investigation of this effect to future work.
 
 
-Simple Recipe Works: Continual RL for VLA Models.
+ Simple Recipe Works: Continual RL for VLA Models.
 4.4.3 Training on Longer Task Sequences
 In this section, we examine whether our conclusions from the previous sections are robust to an extended continual learning horizon. We test whether Seq. FT can maintain little forgetting even when learning a large number of tasks through a 30 task scenario from libero-spatial, libero-object, and libero-long-horizon suites and present the results in Fig.7. The results indicate that Seq. FT maintains high knowledge retention even as the number of sequential tasks scales to 30.
 5 Analysis: What Makes Sequential Fine-Tuning So Effective?
@@ -282,7 +282,7 @@ The results here are revealing: all three components play a crucial role. Removi
 Effect of On-Policy RL:The observation that on-policy RL helps prevent forgetting has been noted in several recent papers in the LLM domain (Shenfeld et al.,2026;Chen et al.,2025;Lai et al.,2026). While no previous work has demonstrated this phenomenon in the VLA domain, it is perhaps not surprising that a similar conclusion holds.
 
 
-Reinforcement Learning Journal 2026
+ Reinforcement Learning Journal 2026
 As pointed out inShenfeld et al.(2026), this effect can largely be attributed to the use of on-policy data. Specifically, letπ 0(a|s)denote the base policy andπ θ(a|s)the adapted policy. Supervised fine-tuning learns with
 ∇θLSFT =−E (s,a)∼Dtask ∇θ logπ θ(a|s) .
 Thus, supervised fine-tuning increases the log-probability of dataset actions regardless of how small π0(a|s)was. If the dataset contains actions outside the high-probability region ofπ 0, probability mass must be shifted into regions whereπ 0(a|s)is small. This necessarily increases the forward KL divergence:
@@ -310,7 +310,7 @@ d
 .
 
 
-Simple Recipe Works: Continual RL for VLA Models.
+ Simple Recipe Works: Continual RL for VLA Models.
 We defineE F (g)as theFisher energy, which measures the average curvature of the pre-training tasks along the gradient direction of the current task, and therefore quantifies how strongly the new task will interfere with the pretrained knowledge, where a high value indicates more interference.
 Since the full FIM scales quadratically with the number of parameters, we use a diagonal empirical approximation for the FIM:F≈diag(f 1, . . . , fD),wheref d =E g2
 d ,and normalize it by maxd(fd)so that the value is in[0,1]. We examineE F (g)for both the small neural network policy from ablation study, and the large OpenVLA-OFT model on the libero-spatial task suite. On the large OpenVLA-OFT model, the averageE F is only 0.02, indicating very little interference between the task gradient and pretrained knowledge. However, on the small policy,E F jumps to 0.16, which likely explains the catastrophic forgetting that occurs with small models.
@@ -326,7 +326,7 @@ To summarize,RL, LoRA, and the VLA itself alleviate catastrophic forgetting from
 The ability of Sequential Fine-Tuning to learn new tasks effectively is well-known (Liu et al.,2023a), but it is more surprising that this good plasticity is preserved even when LoRA is applied. In par
 
 
-Reinforcement Learning Journal 2026
+ Reinforcement Learning Journal 2026
 ticular, previous studies have noted that “LoRA often underperforms in supervised pre-training” (Biderman et al.,2024), where the constrained gradient update reduces the plasticity of the model. This contrast raises the question of why our model, with LoRA applied, is still able to learn effectively and maintain high plasticity in continual Reinforcement Learning.
 Upon further investigation, we found that such a result is tightly coupled with the nature of policy gradient RL, and more specifically to its low-capacity requirements. We followSchulman & Lab (2025), and illustrate this phenomenon from an information-theoretic perspective. Specifically, policy gradient methods such as GRPO learn based on the advantage function, which only provides O(1) bits of information for each episode under a sparse reward setup. For example, in our experiments on OpenVLA-OFT with 7B parameters, the rank-32 LoRA weights contain around 100M parameters, which is more than enough to absorb the information obtained from the 50k training rollout episodes. By contrast, in supervised learning, the information contained in each episode scales linearly with the length of the episode, and therefore often leads to per-episode information that is thousands of time richer than in RL. Such a discrepancy likely leads to the performance loss of LoRA when applied to supervised learning in previous work. This perspective highlights the synergy between on-policy RL and LoRA, as their combination effectively reduces catastrophic forgetting without sacrificing much plasticity.
 5.3 Why Good Zero-shot Generalization?
@@ -336,7 +336,7 @@ In this work, we conducted a systematic study of Continual Reinforcement Learnin
 One natural future direction is to apply these findings to empower physical robotic systems, either via sim-to-real transfer (Tobin et al.,2017;Zhao et al.,2020) or real-world reinforcement learning (Hu et al.,2025b;Zhu et al.,2020). More generally, our results suggest that, as pre-trained models become larger and more capable, the traditional focus on catastrophic forgetting may no longer be the primary bottleneck in continual RL. Instead, future work may benefit from designing algorithms that emphasize efficient adaptation and improved zero-shot generalization. Ultimately, our findings and open-source codebase provide a principled starting point for the community to build more capable and adaptable lifelong embodied agents.
 
 
-Simple Recipe Works: Continual RL for VLA Models.
+ Simple Recipe Works: Continual RL for VLA Models.
 Acknowledgments
 We thank Yifeng Zhu, Annie Xie, Sujay Sanghavi, Ben Abbatematteo, Zizhao Wang, Romir Sharma, and Kevin Rohling for their valuable feedback and discussions. We thank members of LARG and UT Austin Machine Learning Laboratory for generously sharing computational resources that made this work possible, and the RLinf Team (Yu et al.,2025a) for the amazing infrastructure that this work built upon. This work is supported in part by NSF (FAIN-2019844, NRT-2125858), ONR (W911NF-25-1-0065), ARO (W911NF-23-2-0004), Lockheed Martin, Amazon, and UT Austin’s Good Systems grand challenge. Jiaheng Hu is supported in part by a PhD fellowship from Two Sigma Investments, LP. Any opinions, findings, and conclusions or recommendations expressed in this material are those of the authors and do not necessarily reflect the views of Two Sigma Investments. Peter Stone serves as the Chief Scientist of Sony AI and receives financial compensation for that role. The terms of this arrangement have been reviewed and approved by the University of Texas at Austin in accordance with its policy on objectivity in research.
 References
@@ -350,7 +350,7 @@ Anthony Brohan, Noah Brown, Justice Carbajal, Yevgen Chebotar, Joseph Dabis, Che
 Anthony Brohan, Noah Brown, Justice Carbajal, Yevgen Chebotar, Krzysztof Choromanski, Tianli Ding, Danny Driess, Kumar Avinava Dubey, Chelsea Finn, Peter R. Florence, Chuyuan Fu, Montse Gonzalez Arenas, Keerthana Gopalakrishnan, Kehang Han, Karol Hausman, Alexander Herzog, Jasmine Hsu, Brian Ichter, Alex Irpan, Nikhil J. Joshi, Ryan C. Julian, Dmitry Kalashnikov, Yuheng Kuang, Isabel Leal, Sergey Levine, Henryk Michalewski, Igor Mordatch,
 
 
-Reinforcement Learning Journal 2026
+ Reinforcement Learning Journal 2026
 Karl Pertsch, Kanishka Rao, Krista Reymann, Michael S. Ryoo, Grecia Salazar, Pannag R. Sanketi, Pierre Sermanet, Jaspiar Singh, Anikait Singh, Radu Soricut, Huong Tran, Vincent Vanhoucke, Quan Ho Vuong, Ayzaan Wahid, Stefan Welker, Paul Wohlhart, Ted Xiao, Tianhe Yu, and Brianna Zitkovich. Rt-2: Vision-language-action models transfer web knowledge to robotic control.ArXiv, abs/2307.15818, 2023. URLhttps://api.semanticscholar.org/ CorpusID:260293142.
 Pietro Buzzega, Matteo Boschini, Angelo Porrello, Davide Abati, and Simone Calderara. Dark experience for general continual learning: a strong, simple baseline.Advances in neural information processing systems, 33:15920–15930, 2020.
 Arslan Chaudhry, Marcus Rohrbach, Mohamed Elhoseiny, Thalaiyasingam Ajanthan, Puneet K Dokania, Philip HS Torr, and Marc’Aurelio Ranzato. On tiny episodic memories in continual learning.arXiv preprint arXiv:1902.10486, 2019.
@@ -367,7 +367,7 @@ Ian J Goodfellow, Mehdi Mirza, Da Xiao, Aaron Courville, and Yoshua Bengio. An e
 Jiayuan Gu, Fanbo Xiang, Xuanlin Li, Zhan Ling, Xiqiang Liu, Tongzhou Mu, Yihe Tang, Stone Tao, Xinyue Wei, Yunchao Yao, Xiaodi Yuan, Pengwei Xie, Zhiao Huang, Rui Chen, and Hao Su. Maniskill2: A unified benchmark for generalizable manipulation skills. InInternational Conference on Learning Representations, 2023.
 
 
-Simple Recipe Works: Continual RL for VLA Models.
+ Simple Recipe Works: Continual RL for VLA Models.
 Daya Guo, Dejian Yang, Haowei Zhang, Junxiao Song, Peiyi Wang, Qihao Zhu, Runxin Xu, Ruoyu Zhang, Shirong Ma, Xiao Bi, et al. Deepseek-r1 incentivizes reasoning in llms through reinforcement learning.Nature, 645(8081):633–638, 2025.
 Edward J. Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean Wang, Lu Wang, and Weizhu Chen. Lora: Low-rank adaptation of large language models, 2021. URLhttps: //arxiv.org/abs/2106.09685.
 Jiaheng Hu, Rose Hendrix, Ali Farhadi, Aniruddha Kembhavi, Roberto Martín-Martín, Peter Stone, Kuo-Hao Zeng, and Kiana Ehsani. Flare: Achieving masterful and adaptive robot policies with large-scale reinforcement learning fine-tuning. In2025 IEEE International Conference on Robotics and Automation (ICRA), pp. 3617–3624. IEEE, 2025a.
@@ -384,7 +384,7 @@ James Kirkpatrick, Razvan Pascanu, Neil Rabinowitz, Joel Veness, Guillaume Desja
 Song Lai, Haohan Zhao, Rong Feng, Changyi Ma, Wenzhuo Liu, Hongbo Zhao, Xi Lin, Dong Yi, Qingfu Zhang, Hongbin Liu, Gaofeng Meng, and Fei Zhu. Reinforcement fine-tuning naturally mitigates forgetting in continual post-training, 2026. URLhttps://arxiv.org/abs/ 2507.05386.
 
 
-Reinforcement Learning Journal 2026
+ Reinforcement Learning Journal 2026
 Xiang Lisa Li and Percy Liang. Prefix-tuning: Optimizing continuous prompts for generation. In Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics and the 11th International Joint Conference on Natural Language Processing (Volume 1: Long Papers), pp. 4582–4597, 2021.
 Bo Liu, Yifeng Zhu, Chongkai Gao, Yihao Feng, Qiang Liu, Yuke Zhu, and Peter Stone. Libero: Benchmarking knowledge transfer for lifelong robot learning.Advances in Neural Information Processing Systems, 36:44776–44791, 2023a.
 Huihan Liu, Changyeon Kim, Bo Liu, Minghuan Liu, and Yuke Zhu. Pretrained vision-languageaction models are surprisingly resistant to forgetting in continual learning, 2026. URLhttps: //arxiv.org/abs/2603.03818.
@@ -402,7 +402,7 @@ Fuli Qiao and Mehrdad Mahdavi. Learn more, but bother less: Parameter efficient 
 David Rolnick, Arun Ahuja, Jonathan Schwarz, Timothy Lillicrap, and Gregory Wayne. Experience replay for continual learning.Advances in neural information processing systems, 32, 2019.
 
 
-Simple Recipe Works: Continual RL for VLA Models.
+ Simple Recipe Works: Continual RL for VLA Models.
 Andrei A Rusu, Neil C Rabinowitz, Guillaume Desjardins, Hubert Soyer, James Kirkpatrick, Koray Kavukcuoglu, Razvan Pascanu, and Raia Hadsell. Progressive neural networks.arXiv preprint arXiv:1606.04671, 2016.
 John Schulman and Thinking Machines Lab. Lora without regret.Thinking Machines Lab: Connectionism, 2025. DOI: 10.64434/tml.20250929. https://thinkingmachines.ai/blog/lora/.
 Idan Shenfeld, Jyothish Pari, and Pulkit Agrawal. Rl’s razor: Why online reinforcement learning forgets less.ICLR, 2026.
@@ -420,12 +420,12 @@ Gengwei Zhang, Liyuan Wang, Guoliang Kang, Ling Chen, and Yunchao Wei. Slca: Slo
 Wenshuai Zhao, Jorge Peña Queralta, and Tomi Westerlund. Sim-to-real transfer in deep reinforcement learning for robotics: a survey. In2020 IEEE symposium series on computational intelligence (SSCI), pp. 737–744. IEEE, 2020.
 
 
-Reinforcement Learning Journal 2026
+ Reinforcement Learning Journal 2026
 Zangwei Zheng, Mingyuan Ma, Kai Wang, Ziheng Qin, Xiangyu Yue, and Yang You. Preventing zero-shot transfer degradation in continual learning of vision-language models. InProceedings of the IEEE/CVF international conference on computer vision, pp. 19125–19136, 2023.
 Henry Zhu, Justin Yu, Abhishek Gupta, Dhruv Shah, Kristian Hartikainen, Avi Singh, Vikash Kumar, and Sergey Levine. The ingredients of real-world robotic reinforcement learning.arXiv preprint arXiv:2004.12570, 2020.
 
 
-Simple Recipe Works: Continual RL for VLA Models.
+ Simple Recipe Works: Continual RL for VLA Models.
 Supplementary Materials
 Figure 7: Performance on tasks after sequentially training on 30 tasks. Seq. FT remains robust under extended length of the training task sequence.
 A GRPO Training Formulation
@@ -444,7 +444,7 @@ HereRdenotes the episodic return of the sampled trajectory, andμ R, σR are the
 For VLA models that generate actions via autoregressive tokens (Kim et al.,2024a;2025), GRPO can be applied directly by treating the sequence of action tokens as the policy output and computing the likelihood ratios over tokens. For VLA models with continuous flow or diffusion action
 
 
-Reinforcement Learning Journal 2026
+ Reinforcement Learning Journal 2026
 heads (Black et al.,2024;Intelligence et al.,2025), actions are generated by integrating a learned velocity field defined by a deterministic ordinary differential equation (ODE):
 dxt
 dt =v θ(xt, t).
@@ -479,7 +479,7 @@ j=2
 Positive values indicate beneficial transfer to unseen tasks. Importantly, FWT is strongly influenced by the task ordering. To better measure transfer capabilities, we propose an additional metric called the held-out performance, as explained below.
 
 
-Simple Recipe Works: Continual RL for VLA Models.
+ Simple Recipe Works: Continual RL for VLA Models.
 Held-Out Tasks Performance (ZS).Unlike in classic continual RL, VLA contain strong zeroshot performance on unseen tasks even before any training occur. To evaluate the ability to retain and potentially enhance these zero-shot capabilities, we assess the final policy on a set of held-out tasksHnot encountered during continual training. Held-out performance is defined as
 ZS= 1
 |H|
@@ -502,7 +502,7 @@ rameter updates directly in the weight space, in proportion to their estimated i
 In addition to classical CRL methods, we evaluate two additional methods motivated by recent advances in large pretrained models:
 
 
-Reinforcement Learning Journal 2026
+ Reinforcement Learning Journal 2026
 •SLCA (Zhang et al.,2023): a method for layerwise learning-rate decoupling, by applying higher learning rates to action head and lower rates to the VLM trunk, in an effort to preserve the pretrained representations of the base VLA model.
 •RETAIN (Yadav et al.,2025): after training on each task, RETAIN merges the delta weight update back into the base model with a discount coefficient, instead of fully accepting it. RETAIN represents model-merging approaches designed to balance adaptation and retention in weight space without explicit replay or importance estimation.
 Together, these methods span the dominant CRL paradigms as well as emerging large-model adaptation strategies.
@@ -519,7 +519,7 @@ Supervised fine-tuning instead of RLreplaces online RL post-training with superv
 Smaller Policyreplaces the OpenVLA-OFT model with a small CNN policy of around 12M parameters. The policy is initially supervised finetuned on 30 demonstrations to prime the model with non-zero success and RL finetuned using the same setup as Seq. FT.
 
 
-Simple Recipe Works: Continual RL for VLA Models.
+ Simple Recipe Works: Continual RL for VLA Models.
 Table 6: Ablation setup for libero-spatial benchmark.
 Parameter Supervised fine-tuning instead of RL Smaller Policy Without LoRA
 Base Model 7B OpenVLA-OFT 12M CNN with MLP Head 7B OpenVLA-OFT # of Training Tasks 5 5 5 Pre-training Demos 10 30 10 Initial Training Success 56.9 66.8 56.9 Batch Size 256 8192 8192 RL Episodes per Task - 10240 10240
@@ -535,7 +535,7 @@ G Method Hyperparameters
 This table summarizes the method-specific hyperparameters used for each continual learning algorithm in our experiments. Sequential Fine-Tuning, Dynamic Weight Expansion, and multitask training are omitted, as they do not introduce any additional hyperparameters beyond those shared across all experiments.
 
 
-Reinforcement Learning Journal 2026
+ Reinforcement Learning Journal 2026
 Table 8: Algorithm-specific hyperparameters.
 Algorithm Name Value
 EWC regularization coefficientλ1×10 6
@@ -560,7 +560,7 @@ plate
 on the plate
 
 
-Simple Recipe Works: Continual RL for VLA Models.
+ Simple Recipe Works: Continual RL for VLA Models.
 H.1.2 Held-Out Tasks
 1. pick up the black bowl on the ramekin and place it on the plate
 2. pick up the black bowl next to the cookie box and place it on the plate
@@ -577,7 +577,7 @@ right plate
 the plate
 
 
-Reinforcement Learning Journal 2026
+ Reinforcement Learning Journal 2026
 5. put both the alphabet soup and the cream cheese box in the basket
 H.2.2 Held-Out Tasks
 1. put both the alphabet soup and the tomato sauce in the basket
@@ -592,7 +592,7 @@ H.3.1 Training Tasks
 3. pick up the milk and place it in the basket
 
 
-Simple Recipe Works: Continual RL for VLA Models.
+ Simple Recipe Works: Continual RL for VLA Models.
 4. pick up the chocolate pudding and place it in the basket
 5. pick up the orange juice and place it in the basket
 H.3.2 Held-Out Tasks
@@ -607,7 +607,7 @@ H.4.1 Training Tasks
 2. turn on sink faucet
 
 
-Reinforcement Learning Journal 2026
+ Reinforcement Learning Journal 2026
 3. close drawer
 4. press coffee machine button
 H.4.2 Held-Out Tasks
@@ -623,7 +623,7 @@ H.5.1 Training Tasks
 4. put fast food cup on plate
 
 
-Simple Recipe Works: Continual RL for VLA Models.
+ Simple Recipe Works: Continual RL for VLA Models.
 H.5.2 Held-Out Tasks
 1. put watering can on plate
 2. put pipe on plate
@@ -635,6 +635,6 @@ H.7 Perturb Lighting Conditions
 Figure 9: Changing Lighting conditions.
 
 
-Reinforcement Learning Journal 2026
+ Reinforcement Learning Journal 2026
 H.8 Perturb Robot Position
 Figure 10: Changing Robot initial position.

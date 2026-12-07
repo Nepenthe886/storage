@@ -9,7 +9,7 @@ Vision-Language-Action (VLA) models have demonstrated remarkable zero-shot gener
 arXiv:2603.13335v1 [cs.CV] 6 Mar 2026
 
 
-2 L. Zhao et al.
+ 2 L. Zhao et al.
 Original
 after task 0
 after task 1
@@ -20,7 +20,7 @@ In this work, we argue that catastrophic forgetting in VLA models largely arises
 To address this issue, we proposeInfo-VLA, an information-theoretic framework that preserves cross-modal information structure while allowing behavioral adaptation. Info-VLA achieves this goal through two complementary objectives. (1) Replay Anchor Contrastive Learningintroduces stable representation anchors derived from frozen teacher models, preventing newly learned behaviors from overwriting the structural organization of historical representations. (2) Cross-Modal Mutual Information Maximizationexplicitly preserves the statistical dependencies between visual and language representations, ensuring that cross-modal relationships remain consistent across task transitions. Together, these objectives maintain cross-modal information structure during
 
 
-Info-VLA 3
+ Info-VLA 3
 continual learning, enabling VLA models to retain prior knowledge while acquiring new skills. The primary contributions are as follows:
 –We identify structural distortion of multimodal dependencies as a fundamental cause of catastrophic forgetting in VLA continual learning. –We propose Info-VLA, a unified framework that preserves cross-modal structural stability through replay-anchored contrastive learning and mutual information–based distillation. –Extensive evaluations show that Info-VLA establishes a new state-of-the-art in both task retention and adaptation efficiency.
 2 Related Work
@@ -30,7 +30,7 @@ Vision–Language–Action learning has emerged as a prominent and rapidly advan
 While Continual Imitation Learning mitigates catastrophic forgetting via parameter expansion or task decomposition, these approaches struggle to scale to large VLA models due to either parameter explosion or computational overhead [12,12,19,19,22,40,40]. Recent work proposes Stellar VLA [35], a knowledgedriven continual learning framework that enables VLA models to sequentially learn new manipulation tasks through self-supervised knowledge evolution and knowledge-guided expert routing. Recent work [15] put forward a unified posttraining framework that enables continual adaptation of VLA models to diverse tasks through context-aware meta co-training, reducing task-specific fine-tuning costs while improving generalization. CRL-VLA [36] addresses the stabilityplasticity dilemma in continual robotic learning via a dual-critic architecture with goal-conditioned value formulation. Unlike these methodologies, our work focuses on cross-modal alignment preservation in VLA continual learning, ensuring that the conditional dependencies between vision, language, and action modalities are maintained across sequential task adaptation.
 
 
-4 L. Zhao et al.
+ 4 L. Zhao et al.
 2.3 Contrastive learning in VLA Model
 Contrastive learning enables large multimodal model like VLA to learn robust and generalizable representations by capturing the intrinsic alignment between visual, linguistic, and action modalities [6,7,7,33]. Specifically, addressing the limited sensitivity of VLA models to robotic signals recent work proposes that enhances control-relevant representation learning by aligning embeddings with proprioceptive states using relative state distances as soft supervision [27]. VLAR [25] aligns vision-language embeddings with action embeddings through visionaction contrastive learning, enabling effective open-world reasoning and action retrieval. Different from these works, we focus on leveraging contrastive learning to explicitly maintain cross-modal alignment across sequential tasks, preventing the degradation of VLA dependencies during continual learning.
 3 Preliminaries
@@ -47,7 +47,7 @@ t=1. At the base stage (k= 0), only datasetD 0 is available. During training pro
 In this section, we first introduce the core principles of Info-VLA for preserving cross-modal alignment. We then present its two key components, followed by the overall training objective and pipeline.
 
 
-Info-VLA 5
+ Info-VLA 5
 Pre-trained VLM SigLip(400M) + Gemma(2.6B)
 Text
 KQV Shared Attention FFN
@@ -89,7 +89,7 @@ Fig. 2:The proposed architecture consists of two main components. Left: this par
 Empirically, as shown in Fig.1, the first row depicts the original observations of the task, and the second row shows the corresponding cross-modal attention maps after Task 0 training. At this stage, high-response regions are mainly concentrated on instruction-relevant objects and interaction areas, such as the target cups, containers, and the end-effector vicinity, with the highlighted regions exhibiting relatively compact and consistent attention patterns. In contrast, the third row shows the attention maps after Task 1 training, revealing a clear diffusion effect: high-response regions spread from task-relevant targets to irrelevant background areas, while responses on key objects weaken and fragment. Continual adaptation introduces interference: the conditional dependencies between visual and linguistic modalities diffuse across modality boundaries and are not stably preserved. Consequently, task-discriminative visual cues are increasingly corrupted, reducing the model’s ability to extract and localize instructionrelevant information. For example, when the instruction refers to grasping a cup, attention may partially drift toward background textures, while for instructions emphasizing object placement, attention may shift from the target container toward the robot arm body or the tabletop. This observation indicates that the significant challenge in continual VLA learning is the lack of a stable source of alignment together with the progressive corruption of cross-modal dependency structure. Therefore, an effective continual cross-modal alignment requires two essential conditions: stable reference anchors that preserve historically established correspondences, and explicit structural constraints that maintain these correspondences during subsequent updates. We present Info-VLA, a replay-based distillation framework for continual learning in VLA models, as shown in Fig.2. After completing training on each task, the model is frozen and used as theteachermodel for the subsequent task stage.
 
 
-6 L. Zhao et al.
+ 6 L. Zhao et al.
 During new task training, the currentstudentmodel preserves previously established cross-modal structures through two key components: Replay-Anchored Contrastive (RAC) learning and Cross-Modal Mutual Information (CMI) preservation.
 4.2 Replay Anchor Contrastive
 Before enforcing cross-modal alignment constraints, representational interference between new and historical tasks must first be suppressed to achieve effective separation of task-specific representations. Such separation reduces overlap between task feature spaces and provides a more stable visual latent space for subsequent cross-modal alignment, establishing a structurally consistent foundation for further optimization.
@@ -109,7 +109,7 @@ neg =f θ(oj
 t , lj)(j̸=i)are defined as all other student representations within the batch, including samples drawn from both previous and current tasks. This construction serves two key purposes. First, positive pairs strictly correspond to identical trajectories, thereby avoiding semantic ambiguity. Second, samples from new tasks naturally act as negative examples, promoting separation between old and new task representations in the latent space and reducing representational interference. Based on this design, an
 
 
-Info-VLA 7
+ Info-VLA 7
 asymmetric contrastive learning objective is adopted:
 LRAC =E (o,l)∼Dt∪M
 
@@ -146,7 +146,7 @@ LMI =−I Znew;Z old =−D KL p(Znew, Zold)∥p(Znew)p(Zold) , (2)
 whereD KL denotes the Kullback–Leibler (KL) divergence. The mutual information is zero if and only ifZ old andZ new are statistically independent. Conversely, a large mutual information value indicates that the joint distribution
 
 
-8 L. Zhao et al.
+ 8 L. Zhao et al.
 p(Zold, Znew)deviates substantially from the product of their marginal distributions. In this case, sample pairs regarded as semantically similar by the teacher tend to exhibit similar statistical behavior in the student’s representation space, and the teacher’s category-boundary structures are implicitly transferred to the student. The joint distributionp(Z old, Znew)is parameterized by concatenating the two representations and passing the result through a two-layer Multi-Layer Perceptron (MLP):p(Z old, Znew) =M LP(F([z old, znew])). The marginal distributions are estimated independently as:
 p(Zold) =F(z old),
 p(Znew) =F(z new), (3)
@@ -161,7 +161,7 @@ LCL = ω−a t:t+H −f a
 t:t+H ,o t, l 2 , (6)
 
 
-Info-VLA 9
+ Info-VLA 9
 Algorithm 1Training Procedure of Info-VLA
 Require:Pretrained VLA policyπ θ, tasks{T k}K
 k=0 .
@@ -183,7 +183,7 @@ Having presented Info-VLA for mitigating catastrophic forgetting and preserving 
 Implementation Details.Experiments employ the LIBERO benchmark [16], specifically designed for continual learning. The model employsπ 0.5 [2] as the pretrained foundation model. Several configurations are defined using the notation
 
 
-10 L. Zhao et al.
+ 10 L. Zhao et al.
 Table 1:Performance comparison of different methods on the LIBERO-LongB5-5N1 benchmark. Old denotes the average success rate on previously learned tasks, All denotes the average success rate over all encountered tasks, and AA summarizes average success across the entire continual learning sequence. Bold denotes best performance.
 methods Base Task1 Task2 Task3 Task4 Task5 AA Old All Old All Old All Old All Old All
 multitask 92.4 92.4 92.4 92.4 92.4 Sequential 80.8 8.8 22.3 24.0 32.0 0.0 11.5 9.0 18.4 0.8 10.0 29.2 EWC 80.8 7.2 10.3 8.0 12.0 0.0 6.0 9.7 19.3 6.2 15.4 24.0 ER 80.8 63.6 64.3 75.6 78.0 68.3 72.3 67.0 69.8 64.0 66.6 72.0 Ours 80.872.8 75.0 83.3 82.3 71.4 74.5 84.7 86.0 71.0 73.6 78.7
@@ -219,7 +219,7 @@ the i-th task is denoted asR i,j. Overall, AUC reflects overall performance, FWT
 Baselines.Multitask[16] jointly trains on all tasks with full access to historical data, serving as the upper bound for continual learning.Sequential[16] fine-tunes all parameters per task without any forgetting mitigation, typically suffering severe catastrophic forgetting.ER[22] uses one stored trajectory per task as replay data, mixed with new task data for continual training.EWC[12] mitigates forgetting via Fisher Information Matrix-based quadratic penalties on important parameters.
 
 
-Info-VLA 11
+ Info-VLA 11
 Table 2:Performance comparison of different methods on the LIBERO-GoalB0-5N1 benchmark. Continual learning proceeds directly from the original pre-trained model. Old denotes the average success rate on previously learned tasks, All denotes the average success rate over all encountered tasks, and AA summarizes average success across the entire continual learning sequence. Bold denotes best performance.
 methods Task1 Task2 Task3 Task4 Task5 AA All Old All Old All Old All Old All
 multitask 98.4 98.4 98.4 98.4 98.4 Sequential 94.0 2.0 40.0 6.0 34.0 0.0 22.5 1.0 20.0 42.1 EWC 96.0 12.0 49.0 9.0 24.0 3.0 25.0 4.0 21.0 43.0 ER 96.0 48.0 63.0 52.0 63.3 44.7 56.0 43.0 53.6 67.2 Ours 98.0 68.0 73.0 56.0 67.3 54.7 64.0 55.0 64.0 73.3
@@ -233,7 +233,7 @@ RAC CMI AUC↑FWT↑NBT↓FAA↑
 Firstly, to evaluate the overall performance of Info-VLA, we conduct experiments on the Libero-LongB5-5N1benchmark, which contains ten sequential tasks. The first five tasks serve as base tasks for initial training, followed by five incremental tasks introduced one at a time. Table1compares our method with baseline approaches, showing that Info-VLA consistently achieves the highest overall performance across all stages. Compared to the best-performing ER baseline, Info-VLA improves old-task, overall, and phase-wise accuracy by approximately 6–9%, demonstrating a superior stability–plasticity trade-off. Furthermore, the effectiveness of the proposed method is evaluated under a setting where continual learning is performed without task-specific adaptation. Results on the LIBERO-GoalB0-5N1benchmark are reported in Table2. Compared to the best-performing ER baseline, Info-VLA improves old-task, overall, and phase-wise accuracy by approximately 5–10%. Secondly, to analyze learning dynamics during incremental stages, we examine per-task success rates across all steps (Fig.3). The results indicate that Info-VLA substantially mitigates catastrophic forgetting and outperforms existing baselines on most tasks. Performance on some tasks improves in later stages,
 
 
-12 L. Zhao et al.
+ 12 L. Zhao et al.
 012345 Number of learned Steps
 0.0
 0.2
@@ -327,7 +327,7 @@ as indicated by negative NBT values (Table3), likely due to shared trajectories 
 We conduct ablation studies on both hyperparameters and model components. (1) Hyperparameter analysis.Results show FAA on the LIBERO-Long B5-5N1benchmark. We analyze the influence of the weighting coefficientsλ 1 andλ 2. As shown in Fig.5, we first setλ 1 =λ 2 to determine a reasonable operating point. The best performance is obtained whenλ 1 =λ 2 = 0.1. We then vary λ2 while fixingλ 1 = 0.1, and vice versa. In both cases, the optimal performance remains at0.1, indicating that the method is relatively stable with respect to these hyperparameters. Therefore,λ 1 =λ 2 = 0.1is used in all experiments. (2) Component ablation.We use ER as the baseline and evaluate the two key components, RAC and CMI, individually. As shown in Table3, each component improves performance over the baseline across metrics including AUC, FWT, and FAA. RAC significantly improves AUC and FAA, indicating stronger knowledge retention, while the CMI consistently enhances overall performance
 
 
-Info-VLA 13
+ Info-VLA 13
 BASE
 ER
 Ours
@@ -358,21 +358,21 @@ by preserving cross-modal structure. Combining both components yields further im
 This work investigates catastrophic forgetting in continual VLA learning and identifies the degradation of cross-modal representation structure as a key cause of performance deterioration. As models adapt to new tasks, the alignment among visual observations, language instructions, and actions gradually drifts, leading to unstable policies and inconsistent latent representations. To address this issue, we proposeInfo-VLA, an information-preserving continual learning framework that combines replay-anchored contrastive alignment with crossmodal mutual information regularization. Experiments on the LIBERO benchmark show that Info-VLA consistently outperforms existing continual learning baselines, achieving higher task performance while substantially mitigating catastrophic forgetting. We are currently exploring continual learning experiments on real robotic platforms to further evaluate the practicality of Info-VLA in real-world settings.
 
 
-14 L. Zhao et al.
+ 14 L. Zhao et al.
 References
 1.Ahn, H., Cha, S., Lee, D., Moon, T.: Uncertainty-based continual learning with adaptive regularization. Advances in neural information processing systems32 (2019) 2.Black, K., Brown, N., Darpinian, J., Dhabalia, K., Driess, D., Esmail, A., Equi, M., Finn, C., Fusai, N., et al.: Pi0.5: A vision-language-action model with open-world generalization. arXiv preprint arXiv:2504.16054 (2025) 3.Black, K., Brown, N., Driess, D., Esmail, A., Equi, M., Finn, C., Fusai, N., Groom, L., Hausman, K., Ichter, B., et al.: Pi0: A vision-language-action flow model for general robot control. arXiv preprint arXiv:2410.24164 (2024) 4.Brohan, A., Brown, N., Carbajal, J., Chebotar, Y., Dabis, J., Finn, C., Gopalakrishnan, K., Hausman, K., Herzog, A., Hsu, J., et al.: Rt-1: Robotics transformer for real-world control at scale. arXiv preprint arXiv:2212.06817 (2022) 5.Chee, E., Hsu, W., Lee, M.L.: Multi-modal continual learning via cross-modality adapters and representation alignment with knowledge preservation. ArXiv abs/2511.06723(2025).https://doi.org/10.3233/faia250918
 6.Chen, T., Kornblith, S., Norouzi, M., Hinton, G.: A simple framework for contrastive learning of visual representations. In: International conference on machine learning. pp. 1597–1607. PmLR (2020) 7.Chen, Y., He, T., Fu, J., Wang, L., Guo, J., Cheng, H.: Vision-language meets the skeleton: Progressively distillation with cross-modal knowledge for 3d action representation learning. IEEE Transactions on Multimedia27, 2293–2303 (2024). https://doi.org/10.1109/tmm.2024.3521718
 8.Díaz-Rodríguez, N., Lomonaco, V., Filliat, D., Maltoni, D.: Don’t forget, there is more than forgetting: New metrics for continual learning. arXiv preprint arXiv:1810.13166 (2018) 9.Din, M.u., Akram, W., Saoud, L.S., Rosell, J., Hussain, I.: Vision language action models in robotic manipulation: A systematic review. arXiv preprint arXiv:2507.10672 (2025) 10.Du, Y., Yang, M., Dai, B., Dai, H., Nachum, O., Tenenbaum, J.B., Schuurmans, D., Abbeel, P.: Learning universal policies via text-guided video generation. In: Proceedings of the 37th International Conference on Neural Information Processing Systems. pp. 9156–9172 (2023) 11.French, R.M.: Catastrophic forgetting in connectionist networks. Trends in cognitive sciences3(4), 128–135 (1999) 12.Huszár, F.: Note on the quadratic penalties in elastic weight consolidation. Proceedings of the National Academy of Sciences115(11), E2496–E2497 (2018) 13.Kim, M.J., Pertsch, K., Karamcheti, S., Xiao, T., Balakrishna, A., Nair, S., Rafailov, R., Foster, E.P., Sanketi, P.R., Vuong, Q., et al.: Openvla: An open-source vision-language-action model. In: Conference on Robot Learning. pp. 2679–2713. PMLR (2025) 14.Kirkpatrick, J., Pascanu, R., Rabinowitz, N., Veness, J., Desjardins, G., Rusu, A.A., Milan, K., Quan, J., Ramalho, T., Grabska-Barwinska, A., et al.: Overcoming catastrophic forgetting in neural networks. Proceedings of the national academy of sciences114(13), 3521–3526 (2017) 15.Li, C., Yang, Z., Zhang, H., Chen, F., Zhu, C., Bolimera, A., Savvides, M.: Metavla: Unified meta co-training for efficient embodied adaption. arXiv preprint arXiv:2510.05580 (2025)
 
 
-Info-VLA 15
+ Info-VLA 15
 16.Liu, B., Zhu, Y., Gao, C., Feng, Y., Liu, Q., Zhu, Y., Stone, P.: Libero: Benchmarking knowledge transfer for lifelong robot learning. Advances in Neural Information Processing Systems36, 44776–44791 (2023) 17.Liu, Y., Hong, Q., Huang, L., Gomez-Villa, A., Goswami, D., Liu, X., Weijer, J., Tian, Y.: Continual learning for vlms: A survey and taxonomy beyond forgetting. ArXivabs/2508.04227(2025).https://doi.org/10.48550/arxiv.2508.04227 18.Ma, Y., Song, Z., Zhuang, Y., Hao, J., King, I.: A survey on vision-language-action models for embodied ai. arXiv preprint arXiv:2405.14093 (2024) 19.Malagon, M., Ceberio, J., Lozano, J.A.: Self-composing policies for scalable continual reinforcement learning. arXiv preprint arXiv:2506.14811 (2025) 20.Mallya, A., Lazebnik, S.: Packnet: Adding multiple tasks to a single network by iterative pruning. In: Proceedings of the IEEE conference on Computer Vision and Pattern Recognition. pp. 7765–7773 (2018) 21.Meng, Y., Bing, Z., Yao, X., Chen, K., Huang, K., Gao, Y., Sun, F., Knoll, A.: Preserving and combining knowledge in robotic lifelong reinforcement learning. Nature Machine Intelligence7, 256 – 269 (2025).https://doi.org/10.1038/ s42256-025-00983-2
 22.Rolnick, D., Ahuja, A., Schwarz, J., Lillicrap, T., Wayne, G.: Experience replay for continual learning. Advances in neural information processing systems32(2019) 23.Rusu, A.A., Rabinowitz, N.C., Desjardins, G., Soyer, H., Kirkpatrick, J., Kavukcuoglu, K., Pascanu, R., Hadsell, R.: Progressive neural networks. arXiv preprint arXiv:1606.04671 (2016) 24.Sapkota, R., Cao, Y., Roumeliotis, K.I., Karkee, M.: Vision-language-action models: Concepts, progress, applications and challenges. arXiv preprint arXiv:2505.04769 (2025) 25.Seong, H., Moon, S., Ahn, H., Kang, J., Shim, D.H.: Vla-r: Vision-language action retrieval toward open-world end-to-end autonomous driving. arXiv preprint arXiv:2511.12405 (2025) 26.Shi, H., Xu, Z., Wang, H., Qin, W., Wang, W., Wang, Y., Wang, Z., Ebrahimi, S., Wang, H.: Continual learning of large language models: A comprehensive survey. ACM Computing Surveys58(5), 1–42 (2025) 27.Syed, S.N., Ahuja, Y., Jakobsson, A., Ichnowski, J.: Expres-vla: Specializing vision-language-action models through experience replay and retrieval. ArXiv abs/2511.06202(2025).https://doi.org/10.48550/arxiv.2511.06202
 28.Team, O.M., Ghosh, D., Walke, H., Pertsch, K., Black, K., Mees, O., Dasari, S., Hejna, J., Kreiman, T., Xu, C., et al.: Octo: An open-source generalist robot policy. arXiv preprint arXiv:2405.12213 (2024) 29.Wang, H., Lu, H., Yao, L., Gong, D.: Self-expansion of pre-trained models with mixture of adapters for continual learning. In: Proceedings of the Computer Vision and Pattern Recognition Conference. pp. 10087–10098 (2025) 30.Wang, L., Chen, X., Zhao, J., He, K.: Scaling proprioceptive-visual learning with heterogeneous pre-trained transformers. In: Proceedings of the 38th International Conference on Neural Information Processing Systems. pp. 124420–124450 (2024) 31.Wang, L., Zhang, X., Su, H., Zhu, J.: A comprehensive survey of continual learning: Theory, method and application. IEEE Transactions on Pattern Analysis and Machine Intelligence46, 5362–5383 (2023).https://doi.org/10.1109/tpami. 2024.3367329
 32.Wang, L., Zhang, X., Su, H., Zhu, J.: A comprehensive survey of continual learning: Theory, method and application. IEEE transactions on pattern analysis and machine intelligence46(8), 5362–5383 (2024)
 
 
-16 L. Zhao et al.
+ 16 L. Zhao et al.
 33.Wang, Y., Hu, W., Dong, Y., Zhang, H., Su, H., Hong, R.: Exploring transferability of multimodal adversarial samples for vision-language pre-training models with contrastive learning. IEEE Transactions on Multimedia27, 6410–6421 (2023). https://doi.org/10.1109/tmm.2025.3581811
 34.Wang, Y.Q., Li, X., Wang, W., Zhang, J., Li, Y., Chen, Y., Wang, X., Zhang, Z.: Unified vision-language-action model. ArXivabs/2506.19850(2025).https: //doi.org/10.48550/arxiv.2506.19850
 35.Wu, Y., Wang, G., Yang, Z., Yao, M., Sheil, B., Wang, H.: Continually evolving skill knowledge in vision language action model. arXiv preprint arXiv:2511.18085 (2025) 36.Zeng, Q., Zhang, S., Zhang, H., Wang, R., Zhao, H., Zhao, L., Li, R., Wang, D., Huang, C.: Crl-vla: Continual vision-language-action learning (2026),https: //arxiv.org/abs/2602.03445

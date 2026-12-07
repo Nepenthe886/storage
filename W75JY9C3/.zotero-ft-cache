@@ -10,7 +10,7 @@ Figure 1: To study the applicability of Dreamer for sample-efficient robot learn
 arXiv:2206.14176v1 [cs.RO] 28 Jun 2022
 
 
-1Introduction
+ 1Introduction
 Real World Replay Buffer
 Actor Critic World Model
 Figure 2: Dreamer follows a simple pipeline for online learning on robot hardware without simulators. The current learned policy collects experience on the robot. This experience is added to the replay buffer. The world model is trained on replayed off-policy sequences through supervised learning. An actor critic algorithm optimizes a neural network policy from imagined rollouts in the latent space of the world model. We parallelize data collection and neural network learning so learning steps can continue while the robot is moving and to enable low-latency action computation.
@@ -24,7 +24,7 @@ Despite the promises of world models, learning accurate world models for the rea
 2
 
 
-h3
+ h3
 h2
 h1
 x1 x2 x3
@@ -55,7 +55,7 @@ Physical robots are often equipped with multiple sensors of different modalities
 3
 
 
-Actor Critic Learning While the world model represents task-agnostic knowledge about the dynamics, the actor critic algorithm learns a behavior that is specific to the task at hand. As shown in Figure 3(right), we learn behaviors from rollouts that are predicted in the latent space of the world model, without decoding observations. This enables massively parallel behavior learning with typical batch sizes of 16K on a single GPU, similar to specialized modern simulators (Makoviychuk et al., 2021). The actor critic algorithm consists of two neural networks:
+ Actor Critic Learning While the world model represents task-agnostic knowledge about the dynamics, the actor critic algorithm learns a behavior that is specific to the task at hand. As shown in Figure 3(right), we learn behaviors from rollouts that are predicted in the latent space of the world model, without decoding observations. This enables massively parallel behavior learning with typical batch sizes of 16K on a single GPU, similar to specialized modern simulators (Makoviychuk et al., 2021). The actor critic algorithm consists of two neural networks:
 Actor Network: π(at | st) Critic Network: v(st) (2)
 The role of the actor network is to learn a distribution over successful actions at for each latent model state st that maximizes the sum of future predicted task rewards. The critic network learns to predict the sum of future task rewards through temporal difference learning (Sutton and Barto,2018). This is important because it allows the algorithm to take into account rewards beyond the planning horizon of H = 16 steps to learn long-term strategies. Given a predicted trajectory of model states, the critic is trained to regress the return of the trajectory. A simple choice would be to compute the return as the sum of N intermediate rewards plus the critic’s own prediction at the next state. To avoid the choice of an arbitrary value for N , we instead compute λ-returns, which average over all N ∈ [1, H − 1] and are computed as follows:
 Vλ
@@ -89,7 +89,7 @@ We evaluate Dreamer on 4 robots, each with a different task, and compare its per
 4
 
 
-0 20 40 60 Minutes
+ 0 20 40 60 Minutes
 5
 7
 9
@@ -106,7 +106,7 @@ This high-dimensional continuous control task requires training a quadruped robo
 5
 
 
-02468 Hours
+ 02468 Hours
 0
 1
 2
@@ -133,7 +133,7 @@ Dreamer reaches an average pick rate of 2.5 objects per minute within 8 hours. T
 6
 
 
-0369 Hours
+ 0369 Hours
 0
 1
 2
@@ -155,7 +155,7 @@ Existing work on robot learning commonly leverages large amounts of simulated ex
 7
 
 
-0 40 80 120 Minutes
+ 0 40 80 120 Minutes
 0.1
 0.3
 0.5
@@ -174,7 +174,7 @@ Acknowledgements We thank Stephen James and Justin Kerr for helpful suggestions 
 8
 
 
-References
+ References
 D. Hafner, T. Lillicrap, J. Ba, and M. Norouzi. Dream to control: Learning behaviors by latent imagination. arXiv preprint arXiv:1912.01603, 2019.
 D. Hafner, T. Lillicrap, M. Norouzi, and J. Ba. Mastering atari with discrete world models. arXiv preprint arXiv:2010.02193, 2020.
 Y. Gal, R. McAllister, and C. E. Rasmussen. Improving pilco with bayesian neural network dynamics models. In Data-Efficient Machine Learning workshop, ICML, 2016.
@@ -196,7 +196,7 @@ T. Haarnoja, A. Zhou, K. Hartikainen, G. Tucker, S. Ha, J. Tan, V. Kumar, H. Zhu
 9
 
 
-M. Hessel, J. Modayil, H. Van Hasselt, T. Schaul, G. Ostrovski, W. Dabney, D. Horgan, B. Piot, M. Azar, and D. Silver. Rainbow: Combining improvements in deep reinforcement learning. In Thirty-Second AAAI Conference on Artificial Intelligence, 2018.
+ M. Hessel, J. Modayil, H. Van Hasselt, T. Schaul, G. Ostrovski, W. Dabney, D. Horgan, B. Piot, M. Azar, and D. Silver. Rainbow: Combining improvements in deep reinforcement learning. In Thirty-Second AAAI Conference on Artificial Intelligence, 2018.
 J. Schrittwieser, I. Antonoglou, T. Hubert, K. Simonyan, L. Sifre, S. Schmitt, A. Guez, E. Lockhart, D. Hassabis, T. Graepel, et al. Mastering atari, go, chess and shogi by planning with a learned model. arXiv preprint arXiv:1911.08265, 2019.
 J. Schulman, F. Wolski, P. Dhariwal, A. Radford, and O. Klimov. Proximal policy optimization algorithms. arXiv preprint arXiv:1707.06347, 2017.
 D. Yarats, R. Fergus, A. Lazaric, and L. Pinto. Mastering visual continuous control: Improved data-augmented reinforcement learning. arXiv preprint arXiv:2107.09645, 2021.
@@ -217,7 +217,7 @@ S. Dasari, F. Ebert, S. Tian, S. Nair, B. Bucher, K. Schmeckpeper, S. Singh, S. 
 10
 
 
-D. Kalashnikov, J. Varley, Y. Chebotar, B. Swanson, R. Jonschkowski, C. Finn, S. Levine, and K. Hausman. Mt-opt: Continuous multi-task robotic reinforcement learning at scale, 2021.
+ D. Kalashnikov, J. Varley, Y. Chebotar, B. Swanson, R. Jonschkowski, C. Finn, S. Levine, and K. Hausman. Mt-opt: Continuous multi-task robotic reinforcement learning at scale, 2021.
 F. Ebert, Y. Yang, K. Schmeckpeper, B. Bucher, G. Georgakis, K. Daniilidis, C. Finn, and S. Levine. Bridge data: Boosting generalization of robotic skills with cross-domain datasets, 2021.
 A. Xie, F. Ebert, S. Levine, and C. Finn. Improvisation through physical understanding: Using novel objects as tools with visual foresight. arXiv preprint arXiv:1904.05538, 2019.
 G. Schoettler, A. Nair, J. Luo, S. Bahl, J. A. Ojea, E. Solowjow, and S. Levine. Deep reinforcement learning for industrial insertion tasks with visual inputs and natural rewards, 2019.
@@ -240,7 +240,7 @@ E. Tzeng, C. Devin, J. Hoffman, C. Finn, P. Abbeel, S. Levine, K. Saenko, and T.
 11
 
 
-I. Akkaya, M. Andrychowicz, M. Chociej, M. Litwin, B. McGrew, A. Petron, A. Paino, M. Plappert, G. Powell, R. Ribas, et al. Solving rubik’s cube with a robot hand. arXiv preprint arXiv:1910.07113, 2019.
+ I. Akkaya, M. Andrychowicz, M. Chociej, M. Litwin, B. McGrew, A. Petron, A. Paino, M. Plappert, G. Powell, R. Ribas, et al. Solving rubik’s cube with a robot hand. arXiv preprint arXiv:1910.07113, 2019.
 M. P. Deisenroth, G. Neumann, J. Peters, et al. A survey on policy search for robotics. Foundations and Trends in Robotics, 2(1–2):1–142, 2013.
 K. Chua, R. Calandra, R. McAllister, and S. Levine. Deep reinforcement learning in a handful of trials using probabilistic dynamics models. In Advances in Neural Information Processing Systems, pages 4754–4765, 2018.
 A. Nagabandi, G. Yang, T. Asmar, R. Pandya, G. Kahn, S. Levine, and R. S. Fearing. Learning image-conditioned dynamics models for control of under-actuated legged millirobots, 2017.
@@ -251,7 +251,7 @@ K. Paster, L. E. McKinney, S. A. McIlraith, and J. Ba. Blast: Latent dynamics mo
 12
 
 
-AAdaptation
+ AAdaptation
 Real world robot learning faces practical challenges such as changing environmental conditions and time varying dynamics. We found that Dreamer is able to adapt to the current environmental conditions with no change to the learning algorithm. This shows promise for using Dreamer in continual learning settings (Parisi et al.,2019). Adaptation of the quadruped to external perturbations is reported inSection 3.1andFigure 8.
 The XArm, situated near large windows, is able to adapt and maintain performance under the presence of changing lighting conditions. The XArm experiments were conducted after sundown to keep the lighting conditions constant throughout training.Figure A.1shows the learning curve of the XArm. As expected, the performance of the XArm drops during sunrise. However, the XArm is able to adapt to the change in lighting conditions in about 5 hours time and recover the original performance, which is faster than it would be to train from scratch. A careful inspection of the image observations at these times, as shown inFigure A.1, reveals that the robot received observations with strong light rays covering the scene which greatly differs from the original training observations.
 Figure A.1: The left two images are raw observations consumed by Dreamer. The leftmost image is an image observation as seen by the XArm at night, when it was trained. The next image shows an observation during sunrise. Despite the vast difference in pixel space, the XArm is able to recover, and then surpass, the original performance in approximately 5 hours.
@@ -260,14 +260,14 @@ Figure B.1: To introspect the policy, we can roll out trajectories in the latent
 13
 
 
-CDetailed Related Work
+ CDetailed Related Work
 RL for locomotion A common approach is to train RL agents from large amounts of simulated data under domain and dynamics randomization (Peng et al.,2018;Lee et al.,2020;Rudin et al., 2021;Siekmann et al.,2021;Escontrela et al.,2022;Miki et al.,2022;Kumar et al.,2021;Rusu et al., 2016;Bohez et al.,2022), then freezing the learned policy and deploying it to the real world.Smith et al.(2021) explored pre-training policies in simulation and fine-tuning them with real world data. Yang et al.(2019) investigate learning a dynamics model using a multi-step loss and using model predictive control to accomplish a specified task.Yang et al.(2022) train locomotion policies in the real world but require a recovery controller trained in simulation to avoid unsafe states. In contrast, we use no simulators or reset policies and directly train on the physical robot.
 RL for manipulation Learning promises to enable robot manipulators to solve contact rich tasks in open real world environments. One class of methods attempts to scale up experience collection through a fleet of robots (Kalashnikov et al.,2018;2021;Ebert et al.,2021;Dasari et al.,2019; Levine et al.,2018). In contrast, we only leverage one robot, but parallelize an agent’s experience by using the learned world model. Another common approach is to leverage expert demonstrations or other task priors (Pinto and Gupta,2015;Ha and Song,2021;Xie et al.,2019;Schoettler et al., 2019;Sivakumar et al.,2022).James and Davison(2021);James et al.(2021) leverages a few demonstrations to increase the sample-efficiency of Q learning by focusing the learner on important aspects of the scene. Other approaches, as in locomotion, first utilize a simulator, then transfer to the real world (Tzeng et al.,2015;Akkaya et al.,2019;OpenAI et al.,2018;Irpan et al.,2020).
 Model-based RL Due to its higher sample-efficiency over model-free methods, model-based RL is a promising approach to learning on real world robots (Deisenroth et al.,2013). A model based method first learns a dynamics model, which can then be used to plan actions (Nagabandi et al.,2019; Hafner et al.,2018;Chua et al.,2018;Nagabandi et al.,2017), or be used as a simulator to learn a policy network as in Dreamer (Hafner et al.,2019;2020). One approach to tackle the high visual complexity of the world is to learn an action conditioned video prediction model (Finn and Levine, 2017;Ebert et al.,2018;Finn et al.,2016). One downside of this approach is the need to directly predict high dimensional observations, which can be computationally inefficient and easily drift. Dreamer learns a dynamics model in a latent space, allowing more efficient rollouts and avoids relying on high quality visual reconstructions for the policy. Another line of work proposes to learn latent dynamics models without having to reconstruct inputs (Deng et al.,2021;Okada and Taniguchi,2021; Bharadhwaj et al.,2022;Paster et al.,2021), which we see as a promising approach for supporting moving view points in cluttered environments.
 14
 
 
-DHyperparameters
+ DHyperparameters
 Name Symbol Value
 General
 Replay capacity (FIFO) — 106 Start learning — 104 Batch size B 32 Batch length T 32 MLP size — 4 × 512

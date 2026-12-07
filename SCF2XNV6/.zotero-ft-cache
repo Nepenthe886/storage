@@ -31,7 +31,7 @@ recent successes for multi-task learning in language and vision. These developme
 arXiv:2306.11706v2 [cs.RO] 22 Dec 2023
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 in modelling multi-modal behaviour and predicting actions with a generalist agent, Gato (Reed et al.,
 2022), being able to play Atari, caption images, chat, and show some, albeit limited, robotic manipulation
 capabilities. Specifically in robotics, recent works (Brohan et al., 2022; Driess et al., 2023) have focused
@@ -75,7 +75,7 @@ Section 2. We introduce the embodiments, tasks, and object sets that we have use
 2
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Train RoboCat: a multi-task, multi-embodiment, visual goal-conditioned agent
 Collect demonstrations for a new task/robot
 Fine-tune RoboCat to specialise to the new task/robot
@@ -109,7 +109,7 @@ observation, respectively, and gt is an image of the desired task. Note that the
 3
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 the task being solved and it does not indicate a specific state that the agent should reach. The goal image
 effectively indicates the task that the agent should do and the agent is only evaluated for task success.
 We model π(at|ot, gt) via an autoregressive transformer model (Vaswani et al., 2017),
@@ -170,7 +170,7 @@ details, as well as extensive ablations that informed our design choices can be 
 4
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 To train the agent model we use a dataset Dˆ containing the joint collection of data from all training tasks
 (see Section 3) and utilise a standard token prediction loss. While Gato only predicted actions, we find
 that, when a VQ-GAN is used, performance is improved by additionally training for predicting future image
@@ -244,7 +244,7 @@ a new generalist θnext = arg maxθ L(θ; Dnext).
 5
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Training Embodiments
 Sim Sawyer 7-DoF Sim Panda 7-DoF Real Sawyer 5-DoF Real Panda 7-DoF Real KUKA 14-DoF
 Held-Out Embodiment
@@ -277,7 +277,7 @@ increase the diversity of initial conditions for evaluation and data collection.
 6
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 pools in our evaluations: stateless policy pools, in which the policies are executed in some order regardless
 of the state of the environment (e.g. for lifting tasks); and a state-based policy pool, which samples the next
 policy to execute based on the state of the environment (e.g. performing a remove task when the initial state
@@ -312,7 +312,7 @@ aligned. We did not perform any careful system identification and the images ren
 7
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 RGB stacking (Sawyer 7-DoF)
 Gear insertion (Panda 7-DoF)
 RGB tower (Sawyer 5-DoF)
@@ -355,7 +355,7 @@ matching holes that can be used for insertion and removal tasks. These objects a
 8
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 the insertion affordance. Unlike the NIST-i gears, this toy often requires difficult reorientations to get the
 objects in the correct orientation for insertion.
 3.3Task families
@@ -393,7 +393,7 @@ resemble the teleoperation behaviours. See Appendix B.2 for further details abou
 9
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Embodiment Task Family Object Set
 Training Task Variations
 Evaluation Task Variations
@@ -437,7 +437,7 @@ demonstrations, between 100 and 1000 demonstrations for each task.
 10
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 4.3Evaluation
 For each of the simulated and real tasks, we evaluate each model by averaging over 100 episodes (or more, if
 specified), using a different goal image for each episode as well as randomised initial states of the environment.
@@ -476,7 +476,7 @@ goals and requiring dexterity on multiple physical and simulated embodiments? (S
 11
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 0%
 25%
 50%
@@ -530,7 +530,7 @@ task, but are outperformed by RoboCat on the other simulated building tasks. As 
 12
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 0%
 25%
 50%
@@ -565,7 +565,7 @@ generalist (Reed et al., 2022). The latter allows us to compare the benefit of t
 13
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Embodiment Task Family Object Sets Training Task
 Variations
 Held-out Task Variations
@@ -616,7 +616,7 @@ this limited-dataset model as RoboCat-lim. This enables us to investigate genera
 14
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Data Source
 Task Success
 100 episodes 500 episodes
@@ -657,7 +657,7 @@ more specialised RoboCat-lim. This trend of positive transfer also holds when ad
 15
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 0%
 25%
 50%
@@ -697,7 +697,7 @@ to a new task with a limited number of demonstrations, self-generate a larger am
 16
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Figure 10: RoboCat-lim trained with additional demonstrations vs with additional demonstrations and selfgenerated data.
 Figure 11: RoboCat compared with the performance of the datagenerating agents or the combined performance of these and the demonstrations, the latter of which is used for training RoboCat.
 retrain a more capable generalist with this additional data. This represents a first step towards a foundation
@@ -726,7 +726,7 @@ that of the agents generating the data. These results highlight the potential fo
 17
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 and grow its multi-task capabilities, as we have also seen from other experiments. By self-generating data
 and incorporating additional data from a diverse set of tasks, the resulting agent has better generalisation
 and fine-tuning capabilities on a broader set of real-world tasks.
@@ -767,7 +767,7 @@ et al., 2023; Majumdar et al., 2023; Sharma et al., 2023), on-policy reinforceme
 18
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 2022; Khandelwal et al., 2022; Majumdar et al., 2023). Robot-agnostic visual dynamics models also show
 skill transfer between robots when deployed with a visual model-predictive control (MPC) policy (Hu et al.,
 2022). Our work differs in that we directly learn the action prediction for all embodiments jointly rather than
@@ -809,7 +809,7 @@ in retraining—a unique capability over all of the methods we surveyed. Finally
 19
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 conditioning in this work, but could also enable more flexible task specification in the future, such as language
 conditioning or full demonstrations; this is already facilitated by some of the other methods.
 7Summary and Future Work
@@ -847,7 +847,7 @@ in the wild.
 20
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Broader Impact
 This work presents progress on training generalist agents for robotic manipulation. Our work presents a
 recipe, and first steps, in an emerging area, with experiments in a controlled lab environment demonstrating
@@ -888,7 +888,7 @@ for paper feedback; and Jonathan Hutchinson for the graphics of Figure 1.
 21
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Author Contributions
 RoboCat generalist training
 Konstantinos Bousmalis, Giulia Vezzani, Coline Devin, Dushyant Rao, Alex X. Lee, Maria Bauza, Todor
@@ -927,7 +927,7 @@ Nicolas Heess, Francesco Nori, Raia Hadsell, Jost Tobias Springenberg, Martin Ri
 22
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 References
 A. Abdolmaleki, J. T. Springenberg, Y. Tassa, R. Munos, N. Heess, and M. Riedmiller. Maximum a posteriori
 policy optimisation. In International Conference on Learning Representations (ICLR), 2018.
@@ -968,7 +968,7 @@ K. Sayed, J. Singh, S. Sontakke, A. Stone, C. Tan, H. Tran, V. Vanhoucke, S. Veg
 23
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 T. Xiao, P. Xu, S. Xu, T. Yu, and B. Zitkovich. RT-1: Robotics transformer for real-world control at
 scale. arXiv preprint arXiv:2212.06817, 2022.
 T. Brown, B. Mann, N. Ryder, M. Subbiah, J. D. Kaplan, P. Dhariwal, A. Neelakantan, P. Shyam, G. Sastry,
@@ -1008,7 +1008,7 @@ arXiv preprint arXiv:2010.11929, 2020.
 24
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 D. Driess, F. Xia, M. S. Sajjadi, C. Lynch, A. Chowdhery, B. Ichter, A. Wahid, J. Tompson, Q. Vuong,
 T. Yu, et al. PaLM-E: An embodied multimodal language model. arXiv preprint arXiv:2303.03378, 2023.
 P. Esser, R. Rombach, and B. Ommer. Taming transformers for high-resolution image synthesis. In Computer
@@ -1047,7 +1047,7 @@ L. P. Kaelbling. Learning to achieve goals. In International Joint Conference on
 25
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Z. Kenton, T. Everitt, L. Weidinger, I. Gabriel, V. Mikulik, and G. Irving. Alignment of language agents.
 arXiv preprint arXiv:2103.14659, 2021.
 A. Khandelwal, L. Weihs, R. Mottaghi, and A. Kembhavi. Simple but effective: Clip embeddings for
@@ -1085,7 +1085,7 @@ manipulation. In Conference on Robot Learning (CoRL), 2022.
 26
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 S. Omohundro. The basic AI drives. In Conference on Artificial General Intelligence, 2008.
 T. Osa, J. Pajarinen, G. Neumann, J. A. Bagnell, P. Abbeel, and J. Peters. An algorithmic perspective on
 imitation learning. Foundations and Trends® in Robotics, 2018.
@@ -1125,7 +1125,7 @@ generalization and sample efficiency for learning visuomotor policies. arXiv pre
 27
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 T. Schaul, D. Horgan, K. Gregor, and D. Silver. Universal value function approximators. In International
 Conference on Machine Learning (ICML), 2015.
 M. Sharma, C. Fantacci, Y. Zhou, S. Koppula, N. Heess, J. Scholz, and Y. Aytar. Lossless adaptation of
@@ -1163,14 +1163,14 @@ ence on Learning Representations (ICLR), 2018.
 28
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 R. Zhang, P. Isola, A. A. Efros, E. Shechtman, and O. Wang. The unreasonable effectiveness of deep features
 as a perceptual metric. In Computer Vision and Pattern Recognition (CVPR), 2018.
 B. Zhou, P. Krähenbühl, and V. Koltun. Does computer vision matter for action? Science Robotics, 2019.
 29
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Appendix
 Model details
 Organisation Google DeepMind
@@ -1208,7 +1208,7 @@ Table 4: RoboCat model card.
 30
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 AModel Card
 We present a model card for RoboCat in Table 4.
 BTasks and Data
@@ -1246,7 +1246,7 @@ We consider this task family only in simulation (see Figure 12(g)).
 31
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Embodiment Task Family Object Set
 Training Task Variations
 Source of Data
@@ -1288,7 +1288,7 @@ Table 5: Training and fine-tuning tasks used by the final RoboCat agent. See Fig
 32
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 (a) RGB stacking (Sawyer 7-DoF)
 (b) Gear stacking (Sawyer 7-DoF)
 (c) RGB stacking (Panda 7-DoF)
@@ -1315,7 +1315,7 @@ Figure 12: Example goal images. These are larger versions of the goal images sho
 33
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 • Inverted Pyramid Building: This task family requires to place two objects on top of a third one.
 We consider only one task variation where the bottom object is wider while the other two objects
 can barely fit on top of the bottom object. The difficulty of this task comes from the fact that the
@@ -1354,7 +1354,7 @@ These extra objects serve as distractions for the task of lifting the large gear
 34
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Comparison of simulated and physical tasks In this work the simulated and physical version of the
 NIST-i tasks have different colours (see Figure 27). For instance, when stacking with NIST-i gears in simu
 lation we found that teleoperation using only red gears was quite challenging for the human demonstrators
@@ -1396,7 +1396,7 @@ human baselines.
 35
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Table 7 reports the numbers of successful and failed human teleoperations collected for the NIST-i tasks,
 both in simulation and with the real robots. Table 8 shows the number of successful and failed human
 teleoperations collected on the real robot for the tasks used for self-improving RoboCat. Table 9 shows
@@ -1433,7 +1433,7 @@ environments and a forward kinematics library for the real ones.
 36
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Colour permutation Triplet 1 Triplet 2 Triplet 3 Triplet 4 Triplet 5 NIST-i gears
 Successes Failures Successes Failures Successes Failures Successes Failures Successes Failures Successes Failures
 Simulation
@@ -1476,7 +1476,7 @@ tasks, lifting, insertion and removal.
 37
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Embodiment Task Family Object Set Variant Human teleop demos
 Successes Failures
 Panda 7-DoF (Simulation)
@@ -1533,7 +1533,7 @@ Table 10: Human teleoperator success rates on real robot tasks. This table also 
 38
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Figure 13: Example view of the wrist camera. This image comes from one of the Basler dart cameras attached to the wrist of the Franka Panda arms, with resolution 296 × 222.
 C.1Robot arms
 C.1.1Sawyer
@@ -1564,7 +1564,7 @@ In both simulation and the real world, the full set of proprioception observatio
 39
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 • Joint positions, velocities and torques of the arm.
 • Pose and velocity of the tool center point located between the 2 fingers of the gripper.
 • Pose of the integrated reference pose that the TCP tracks.
@@ -1603,7 +1603,7 @@ automatically.
 40
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 DVQ-GAN Training Details
 D.1Datasets
 RoboCat-lim VQ-GAN We train the RoboCat-lim VQ-GAN on several sources of data: ImageNet (Deng
@@ -1643,18 +1643,18 @@ auxiliary loss.
 41
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Figure 14: Reconstructions from our RoboCat-lim VQ-GAN on the training datasets. From right to left, panda sim, sawyer real red-on-blue, sawyer sim (with visual domain randomisation), MetaWorld, DM control, and ImageNet.
 Figure 15: Reconstructions of tasks not included in the RoboCat-lim VQ-GAN training: YCB fruit lifting and vegetable lifting. Although the reconstructions are inaccurate, they contain enough information for the agent to learn the task.
 42
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Figure 16: Reconstructions from our RoboCat VQ-GAN on the training datasets. From right to left, panda sim, sawyer real red-on-blue, sawyer sim (with visual domain randomisation), Meta-World, DM control, and ImageNet.
 43
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Embodiment Object set Observation Observation dimensions
 Simulation
 Sawyer
@@ -1682,7 +1682,7 @@ Figure 17: Reconstructions of tasks not included in the v1.0 VQ-GAN training: YC
 44
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 0%
 25%
 50%
@@ -1728,7 +1728,7 @@ mean squared error between the predicted (k = 5) and original frame in pixel spa
 45
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 target does not seem to affect the performance on training tasks. However, there is a huge difference in the
 generalisation capabilities of the two methods. Qualitatively we found that the policy learnt by predicting
 pixels fails (zero success rate) as it seems to ignore the goal and performs a different task.
@@ -1767,7 +1767,7 @@ object) visible in the final image used as goal image.
 46
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 E.2Data weighting
 Based on previous experiments we use the following formula to sample the data during training. For training
 the RoboCat-lim generalist, by default every task variant is sampled equally, regardless of how many episodes
@@ -1805,7 +1805,7 @@ only real-world data used in training is the Sawyer 5DoF RGB-stacking benchmark.
 47
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 From these training tasks, we also hold out all blue-on-green stacking tasks and Sawyer stacking with RGB
 triplet 5. This provides the first two axes of generalisation: to the unseen perceptual variation (blue-on
 green task, which has not been observed before) and the held-out objects (triple 5, which has never been
@@ -1850,7 +1850,7 @@ evaluation with it.
 48
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 In simulation, the initial state is randomised by moving the arm to a randomised initial pose and by dropping
 the objects in the basket. In the real world, the arm position is randomised similarly. The objects initial
 positions are either randomised via a scripted reset or with alternative approaches. We detailed these
@@ -1890,7 +1890,7 @@ until the next annotation. This strategy dramatically reduces the number of anno
 49
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 annotating every frame. Using this strategy labelling a 1200 time step episode typically requires fewer than
 five annotations (and frequently requires only one).
 Using data annotated in this way we train success detectors for each task. Each success detector is a ResNet
@@ -1932,7 +1932,7 @@ task is eligible to be run only if the corresponding gear is not already inserte
 50
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 a remove task is only eligible when the corresponding gear is inserted). At the beginning of each episode our
 scheduling system for the policy pool uses the success detectors (Appendix F.2.1) to determine which tasks
 are eligible to be run given the state of the environment, and then randomly chooses one of these tasks to
@@ -1973,7 +1973,7 @@ tasks. Successful episodes include successful self-generated episodes and succes
 51
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 Training
 Embodiment Task Family Object Set Variations
 Simulation
@@ -2018,7 +2018,7 @@ Table 15: Per-task RoboCat performance on training and fine-tuning tasks. This t
 52
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 0%
 25%
 50%
@@ -2055,7 +2055,7 @@ ImageNet 21k (Ridnik et al., 2021), Microsoft COCO (Lin et al., 2014), and the J
 53
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 0%
 25%
 50%
@@ -2094,7 +2094,7 @@ top MLP is then used by a linear policy head to generate the robot action. While
 54
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 0%
 25%
 50%
@@ -2131,7 +2131,7 @@ episodes, with each episode lasting 400 time steps.
 55
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 0%
 20%
 40%
@@ -2168,7 +2168,7 @@ in simulation during training and selected the best model snapshot based on the 
 56
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 0%
 25%
 50%
@@ -2207,7 +2207,7 @@ Figure 28: Final performance on each fine-tuning task.
 57
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 model obj dataset pretrain
 nfnet-f0 Supervised ImageNet-1k imagenet1k-supervised nfnet-f0 Supervised JFT-4B jft4b-8epochs-supervised nfnet-f0 CLIP ImageNet-1k f0-clip-4dataset-lowres nfnet-f0 CLIP ImageNet-1k f0-clip-align nfnet-f0 CLIP ImageNet-1k f0-clip-4dataset nfnet-f0 CLIP ImageNet-1k f0-clip-align-stock nfnet-f1 Supervised ImageNet-1k imagenet1k-supervised nfnet-f1 Supervised JFT-4B jft4b-8epochs-supervised nfnet-f2 Supervised ImageNet-1k imagenet1k-supervised nfnet-f3 Supervised JFT-4B jft4b-8epochs-supervised nfnet-f3 Supervised ImageNet-1k imagenet1k-supervised nfnet-f3plus Supervised JFT-4B jft4b-8epochs-supervised nfnet-f4 Supervised ImageNet-1k imagenet1k-supervised nfnet-f5 Supervised ImageNet-1k imagenet1k-supervised nfnet-f5 CLIP ImageNet-1k f5-clip-align nfnet-f6 CLIP ImageNet-1k f6-clip-align-stock-sum_grads nfnet-f6 CLIP ImageNet-1k f6-clip-4dataset nfnet-f6 CLIP ImageNet-1k f6-clip-align nfnet-f6 Supervised ImageNet-1k imagenet1k-supervised nfnet-f7 Supervised JFT-4B jft4b-4epochs-supervised nfnet-f7plus Supervised JFT-4B jft4b-4epochs-supervised ResNet-101 Supervised ImageNet-1k imagenet1k-supervised ResNet-101 DetCon ImageNet-1k imagenet1k-detcon ResNet-101 BYOL ImageNet-1k imagenet1k-byol ResNet-200 DetCon ImageNet-1k imagenet1k-detcon ResNet-200 BYOL ImageNet-1k imagenet1k-byol ResNet-50 ODIN ImageNet-1k imagenet1k-odin ResNet-50 Supervised ImageNet-1k imagenet1k-supervised ResNet-50 DetCon ImageNet-1k imagenet1k-detcon-coco-finetune ResNet-50 BYOL ImageNet-1k imagenet1k-byol-lowres ResNet-50 DetCon ImageNet-1k imagenet1k-detcon ResNet-50 BYOL ImageNet-1k imagenet1k-byol swin-b Supervised ImageNet-1k imagenet1k-supervised swin-e CLIP JFT-4B swin-e-clip-align-stock-jft swin-h CLIP ImageNet-1k swin-h-clip-align-stock-highres swin-h CLIP ImageNet-1k swin-h-clip-align-stock-lowres swin-l CLIP ImageNet-1k swin-l-clip-align-stock swin-s Supervised ImageNet-1k imagenet1k-supervised swin-s ODIN ImageNet-1k imagenet1k-odin swin-t ODIN ImageNet-1k imagenet1k-odin swin-t Supervised ImageNet-1k imagenet1k-supervised vit-b Supervised JFT-4B b16-224-jft-pretrain vit-b Supervised ImageNet-21k b16-224-i21k-pretrain-augreg vit-b Supervised ImageNet-21k b16-224-i21k-pretrain vit-b Supervised ImageNet-1k b16-224-i21k-pretrain-i1k-finetune vit-b Supervised ImageNet-1k b16-384-i21k-pretrain-i1k-finetune vit-b MAE ImageNet-1k b16-224-i1k-mae-pretrain vit-b Supervised ImageNet-1k b16-224-i1k-pretrain vit-deit-b MAE ImageNet-1k b16-224-i1k-mae-pretrain vit-deit-l MAE ImageNet-1k l16-224-i1k-mae-pretrain vit-dino-b MAE ImageNet-1k b16-224-i1k-mae-pretrain vit-l Supervised ImageNet-1k l16-224-i1k-pretrain vit-l Supervised ImageNet-1k l16-384-i21k-pretrain-i1k-finetune vit-l Supervised ImageNet-21k l16-224-i21k-pretrain vit-l Supervised ImageNet-1k l16-384-jft-pretrain-i1k-finetune vit-l MAE ImageNet-1k l16-224-i1k-mae-pretrain vit-l Supervised JFT-4B l16-224-jft-pretrain vit-l Supervised ImageNet-1k l16-224-i21k-pretrain-i1k-finetune vit-mae-b MAE ImageNet-1k b16-224-i1k-mae-pretrain
 Table 16: Details of the baseline methods: including the model name, training objectives and pretaining dataset.
@@ -2223,7 +2223,7 @@ tative methods of each network architecture and further evaluated them on other 
 58
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 G.4NIST-i extended study
 We evaluate the complexity and some design decisions made for the NIST-i tasks using RoboCat. We
 find that fixing the base in the physical world can have interesting implications, more cameras can lead to
@@ -2261,7 +2261,7 @@ Table 19: Real-world NIST-i data bias. Average success over all three NIST-i gea
 59
 
 
-Published in Transactions on Machine Learning Research (12/2023)
+ Published in Transactions on Machine Learning Research (12/2023)
 NIST-i Insert Task 364M error RoboCat error Reduction factor Fixed base 0.36 0.13 2.77 Moving base 0.62 0.23 2.70
 Table 20: Skill transfer analysis. Average accumulated error over all three NIST-i gear sizes. Moving from the 364M model to the full RoboCat agent eliminates just under two thirds of the gear insertion failures in both the fixed and the moving base settings, indicating a smaller performance gap for the RoboCat.
 Table 19 shows that having a fixed or moving base results in a negligible difference in the performance for

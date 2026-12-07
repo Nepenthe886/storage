@@ -1,0 +1,892 @@
+Learning Fine-Grained Bimanual Manipulation with
+Low-Cost Hardware
+Tony Z. Zhao1 Vikash Kumar3 Sergey Levine2 Chelsea Finn1 1 Stanford University 2 UC Berkeley 3 Meta
+Fig. 1: ALOHA : A Low-cost Open-source Hardware System for Bimanual Teleoperation. The whole system costs <$20k with off-the-shelf robots and 3D printed components. Left: The user teleoperates by backdriving the leader robots, with the follower robots mirroring the motion. Right: ALOHA is capable of precise, contact-rich, and dynamic tasks. We show examples of both teleoperated and learned skills.
+Abstract—Fine manipulation tasks, such as threading cable ties or slotting a battery, are notoriously difficult for robots because they require precision, careful coordination of contact forces, and closed-loop visual feedback. Performing these tasks typically requires high-end robots, accurate sensors, or careful calibration, which can be expensive and difficult to set up. Can learning enable low-cost and imprecise hardware to perform these fine manipulation tasks? We present a low-cost system that performs end-to-end imitation learning directly from real demonstrations, collected with a custom teleoperation interface. Imitation learning, however, presents its own challenges, particularly in highprecision domains: errors in the policy can compound over time, and human demonstrations can be non-stationary. To address these challenges, we develop a simple yet novel algorithm, Action Chunking with Transformers (ACT), which learns a generative model over action sequences. ACT allows the robot to learn 6 difficult tasks in the real world, such as opening a translucent condiment cup and slotting a battery with 80-90% success, with only 10 minutes worth of demonstrations. Project website: tonyzhaozh.github.io/aloha
+I. INTRODUCTION
+Fine manipulation tasks involve precise, closed-loop feedback and require high degrees of hand-eye coordination to adjust and re-plan in response to changes in the environment. Examples of such manipulation tasks include opening the lid of a condiment cup or slotting a battery, which involve delicate operations such as pinching, prying, and tearing rather than broad-stroke motions such as picking and placing. Take opening the lid of a condiment cup in Figure 1 as an example, where the cup is initialized upright on the table: the right gripper needs to first tip it over, and nudge it into the opened left gripper. Then the left gripper closes gently and lifts the cup
+off the table. Next, one of the right fingers approaches the cup from below and pries the lid open. Each of these steps requires high precision, delicate hand-eye coordination, and rich contact. Millimeters of error would lead to task failure. Existing systems for fine manipulation use expensive robots and high-end sensors for precise state estimation [29, 60, 32, 41]. In this work, we seek to develop a low-cost system for fine manipulation that is, in contrast, accessible and reproducible. However, low-cost hardware is inevitably less precise than high-end platforms, making the sensing and planning challenge more pronounced. One promising direction to resolve this is to incorporate learning into the system. Humans also do not have industrial-grade proprioception [71], and yet we are able to perform delicate tasks by learning from closed-loop visual feedback and actively compensating for errors. In our system, we therefore train an end-to-end policy that directly maps RGB images from commodity web cameras to the actions. This pixel-to-action formulation is particularly suitable for fine manipulation, because fine manipulation often involves objects with complex physical properties, such that learning the manipulation policy is much simpler than modeling the whole environment. Take the condiment cup example: modeling the contact when nudging the cup, and also the deformation when prying open the lid involves complex physics on a large number of degrees of freedom. Designing a model accurate enough for planning would require significant research and task specific engineering efforts. In contrast, the policy of nudging and opening the cup is much simpler, since a closed-loop policy can react to different positions of the cup and lid rather than precisely anticipating how it will move in advance.
+arXiv:2304.13705v1 [cs.RO] 23 Apr 2023
+使用低成本硬件学习细粒度双臂操作
+Tony Z. Zhao1 Vikash Kumar3 Sergey Levine2 Chelsea
+Finn11 斯坦福大学 2 加州大学伯克利分校 3 Meta
+图 1:ALOHA:一种用于双臂遥操作的低成本开源硬件系统。整个系统使用现成机器人和 3D 打印组件,成本为 <2 万美元。左图:用户通过反向驱动主 机器人进行遥操作,从机器人镜像该运动。右图:ALOHA 能够完成精确、接触丰富且动态的任务。我们展示了遥操作技能和习得技能的示例。
+摘要——细粒度操作任务(例如穿扎带或将电池插入槽中) 对机器人而言素来困难,因为这些任务要求高精度、仔细协调接 触力以及闭环视觉反馈。执行这些任务通常需要高端机器人、精 确传感器或仔细校准,而这些往往成本高昂且难以搭建。学习能 否使低成本且不精确的硬件执行这些细粒度操作任务?我们提出 一种低成本系统,可直接从真实演示中进行端到端模仿学习,而 这些演示由定制的遥操作接口采集。然而,模仿学习也带来了自 身的挑战,尤其是在高精度领域:策略中的误差会随时间累积, 并且人类演示可能具有非平稳性。为应对这些挑战,我们开发了 一种简单却新颖的算法——基于 Transformer 的动作分块( Action Chunking with Transformers,ACT),该算法针 对动作序列学习生成模型。ACT 使机器人能够在真实世界中学 习 6 项困难任务,例如打开半透明调料杯以及将电池插入槽中, 成功率可达 80–90%,且仅需 10 分钟的演示数据。项目网站: tonyzhaozh.github.io/aloha
+I. 引言
+精细操作任务涉及精确的闭环反馈,并且需要高度的 手眼协调能力,以便根据环境变化进行调整和重新规划。 此类操作任务的例子包括打开调料杯的盖子或将电池插入 槽中,这些任务涉及捏取、撬开和撕开等精细操作,而不 是拾取和放置之类的大幅动作。以图1中打开调料杯的盖 子为例,杯子初始时直立在桌面上:右夹爪需要先将其推 倒,再轻推入张开的左夹爪中。然后左夹爪轻轻闭合,并 提起杯子
+使其离开桌面。接下来,右夹爪的一根手指从下方靠近杯子, 并将盖子撬开。这些步骤中的每一步都需要高精度、精细的 手眼协调以及丰富的接触。几毫米的误差就会导致任务失败。
+现有的精细操作(fine manipulation)系统使用昂 贵的机器人和高端传感器进行精确状态估计 [29, 60, 32, 41]。在本工作中,我们旨在开发一种低成本的精细操作系 统,与之相对,该系统易于获取且可复现。然而,低成本 硬件不可避免地不如高端平台精确,这使得感知与规划方 面的挑战更加突出。解决这一问题的一个有前景的方向是 将学习引入系统。人类也不具备工业级本体感觉 [71], , 但我们能够通过学习闭环视觉反馈并主动补偿误差来完成 精细任务。因此,在我们的系统中,我们训练一个端到端 策略,将来自商用网络摄像头的 RGB 图像直接映射到动 作。这种从像素到动作的表述尤其适用于精细操作,因为 精细操作通常涉及具有复杂物理属性的物体,因此学习操 作策略比建模整个环境要简单得多。以调味杯为例:在轻 推杯子时对接触进行建模,以及在撬开盖子时对形变进行 建模,都涉及大量自由度上的复杂物理过程。设计一个足 够准确、可用于规划的模型,需要大量的研究和针对具体 任务的工程投入。相比之下,轻推并打开杯子的策略要简 单得多,因为闭环策略可以对杯子和盖子的不同位置做出 反应,而不必预先精确预测它们将如何移动。
+arXiv:2304.13705v1 [cs.RO] 23 Apr 2023
+
+
+Training an end-to-end policy, however, presents its own challenges. The performance of the policy depends heavily on the training data distribution, and in the case of fine manipulation, high-quality human demonstrations can provide tremendous value by allowing the system to learn from human dexterity. We thus build a low-cost yet dexterous teleoperation system for data collection, and a novel imitation learning algorithm that learns effectively from the demonstrations. We overview each component in the following two paragraphs. Teleoperation system. We devise a teleoperation setup with two sets of low-cost, off-the-shelf robot arms. They are approximately scaled versions of each other, and we use jointspace mapping for teleoperation. We augment this setup with 3D printed components for easier backdriving, leading to a highly capable teleoperation system within a $20k budget. We showcase its capabilities in Figure 1, including teleoperation of precise tasks such as threading a zip tie, dynamic tasks such as juggling a ping pong ball, and contact-rich tasks such as assembling the chain in the NIST board #2 [4].
+Imitation learning algorithm. Tasks that require precision and visual feedback present a significant challenge for imitation learning, even with high-quality demonstrations. Small errors in the predicted action can incur large differences in the state, exacerbating the “compounding error” problem of imitation learning [47, 64, 29]. To tackle this, we take inspiration from action chunking, a concept in psychology that describes how sequences of actions are grouped together as a chunk, and executed as one unit [35]. In our case, the policy predicts the target joint positions for the next k timesteps, rather than just one step at a time. This reduces the effective horizon of the task by k-fold, mitigating compounding errors. Predicting action sequences also helps tackle temporally correlated confounders [61], such as pauses in demonstrations that are hard to model with Markovian single-step policies. To further improve the smoothness of the policy, we propose temporal ensembling, which queries the policy more frequently and averages across the overlapping action chunks. We implement action chunking policy with Transformers [65], an architecture designed for sequence modeling, and train it as a conditional VAE (CVAE) [55, 33] to capture the variability in human data. We name our method Action Chunking with Transformers (ACT), and find that it significantly outperforms previous imitation learning algorithms on a range of simulated and real-world fine manipulation tasks. The key contribution of this paper is a low-cost system for learning fine manipulation, comprising a teleoperation system and a novel imitation learning algorithm. The teleoperation system, despite its low cost, enables tasks with high precision and rich contacts. The imitation learning algorithm, Action Chunking with Transformers (ACT), is capable of learning precise, close-loop behavior and drastically outperforms previous methods. The synergy between these two parts allows learning of 6 fine manipulation skills directly in the real-world, such as opening a translucent condiment cup and slotting a battery with 80-90% success, from only 10 minutes or 50 demonstration trajectories.
+II. RELATED WORK
+Imitation learning for robotic manipulation. Imitation learning allows a robot to directly learn from experts. Behavioral cloning (BC) [44] is one of the simplest imitation learning algorithms, casting imitation as supervised learning from observations to actions. Many works have then sought to improve BC, for example by incorporating history with various architectures [39, 49, 26, 7], using a different training objective [17, 42], and including regularization [46]. Other works emphasize the multi-task or few-shot aspect of imitation learning [14, 25, 11], leveraging language [51, 52, 26, 7], or exploiting the specific task structure [43, 68, 28, 52]. Scaling these imitation learning algorithms with more data has led to impressive systems that can generalize to new objects, instructions, or scenes [15, 26, 7, 32]. In this work, we focus on building an imitation learning system that is low-cost yet capable of performing delicate, fine manipulation tasks. We tackle this from both hardware and software, by building a high-performance teleoperation system, and a novel imitation learning algorithm that drastically improves previous methods on fine manipulation tasks.
+Addressing compounding errors. A major shortcoming of BC is compounding errors, where errors from previous timesteps accumulate and cause the robot to drift off of its training distribution, leading to hard-to-recover states [47, 64]. This problem is particularly prominent in the fine manipulation setting [29]. One way to mitigate compounding errors is to allow additional on-policy interactions and expert corrections, such as DAgger [47] and its variants [30, 40, 24]. However, expert annotation can be time-consuming and unnatural with a teleoperation interface [29]. One could also inject noise at demonstration collection time to obtain datasets with corrective behavior [36], but for fine manipulation, such noise injection can directly lead to task failure, reducing the dexterity of teleoperation system. To circumvent these issues, previous works generate synthetic correction data in an offline manner [16, 29, 70]. While they are limited to settings where lowdimensional states are available, or a specific type of task like grasping. Due to these limitations, we need to address the compounding error problem from a different angle, compatible with high-dimensional visual observations. We propose to reduce the effective horizon of tasks through action chunking, i.e., predicting an action sequence instead of a single action, and then ensemble across overlapping action chunks to produce trajectories that are both accurate and smooth. Bimanual manipulation. Bimanual manipulation has a long history in robotics, and has gained popularity with the lowering of hardware costs. Early works tackle bimanual manipulation from a classical control perspective, with known environment dynamics [54, 48], but designing such models can be timeconsuming, and they may not be accurate for objects with complex physical properties. More recently, learning has been incorporated into bimanual systems, such as reinforcement learning [9, 10], imitating human demonstrations [34, 37, 59, 67, 32], or learning to predict key points that chain together
+然而,训练端到端策略也带来了自身的挑战。策略的 性能在很大程度上取决于训练数据分布,而在精细操作场 景中,高质量的人类演示可以通过让系统学习人类的灵巧 性来提供巨大价值。因此,我们构建了一个低成本但灵巧 的遥操作系统用于数据采集,并提出了一种能够从演示中 有效学习的新型模仿学习算法。我们将在接下来的两段中 概述每个组件。
+遥操作系统。我们设计了一套遥操作装置,使用两套低成 本、现成的机械臂。二者大致互为缩放版本,我们使用关 节空间映射进行遥操作。我们通过 3D 打印组件增强该装 置,以便更容易地进行反向驱动,从而在 2 万美元预算内 构建出能力很强的遥操作系统。我们在图 1 中展示了其能 力,包括对精细任务的遥操作,例如穿扎带;动态任务, 例如颠乒乓球;以及接触丰富型任务,例如组装 NIST 板 上的链条 #2 [4]。 模仿学习算法。需要精度和视觉反馈的任务对模仿学习构 成了重大挑战,即使有高质量的演示也是如此。预测动作 中的小误差可能导致状态出现巨大差异,从而加剧模仿学 习中的“复合误差”问题 [47, 64, 29]。为解决这一问题, 我们从动作分块(action chunking)中汲取灵感;这是 心理学中的一个概念,描述动作序列如何被组合成一个块, 并作为一个单元执行 [35]。在我们的方法中,策略预测接 下来 k 个时间步的目标关节位置,而不是一次只预测一 步。这将任务的有效时域缩短为原来的 1/ k,从而缓解复 合误差。预测动作序列还有助于应对时间相关的混杂因素 [61], ,例如演示中的停顿,这类停顿很难用马尔可夫单步 策略建模。为了进一步提高策略的平滑性,我们提出时序 集成(temporal ensembling),它更频繁地查询策略, 并对重叠的动作块进行平均。我们使用 Transformers [65], (一种为序列建模而设计的架构)实现动作分块策 略,并将其训练为条件 VAE(CVAE)[55, 33],以捕捉人 类数据中的变异性。我们将该方法命名为基于 Transformer 的动作分块(Action Chunking with Transformers,ACT),并发现它在多种仿真和真实世 界的精细操作任务上显著优于先前的模仿学习算法。 本文的关键贡献是一个用于学习精细操作的低成本系 统,包括一个遥操作系统和一种新颖的模仿学习算法。该 遥操作系统尽管成本低廉,仍能支持高精度且接触丰富的 任务。模仿学习算法——基于 Transformer 的动作分块 (ACT)——能够学习精确的闭环行为,并大幅优于此前 方法。这两部分的协同作用使得仅凭 10 分钟或 50 条演示 轨迹,就能直接在真实世界中学习 6 项精细操作技能,例 如以 80–90% 的成功率打开半透明调料杯并将电池插入槽 中。
+II. 相关工作
+面向机器人操作的模仿学习。模仿学习使机器人能够直接 向专家学习。行为克隆(BC) [44] 是最简单的模仿学习 算法之一,它将模仿视为从观测到动作的监督学习。此后, 许多工作试图改进 BC,例如通过使用各种架构 [39, 49, 26, 7], 来引入历史信息、采用不同的训练目标 [17, 42], 并加入正则化 [46]。其他工作则强调模仿学习 的多任务或少样本特性 [14, 25, 11], ,借助语言
+[51, 52, 26, 7], 或利用特定任务结构 [43, 68, 28, 52]。用
+更多数据扩展这些模仿学习算法,已经催生了令人印象深 刻的系统,它们能够泛化到新对象、新指令或新场景 [15, 26, 7, 32]。在这项工作中,我们专注于构建一个低成 本、却能够执行精细操作任务的模仿学习系统。我们从硬 件和软件两方面入手:构建高性能遥操作系统,以及一种 在精细操作任务上显著优于此前方法的新型模仿学习算法。
+应对复合误差。行为克隆(BC)的一个主要缺点是复合 误差:先前时间步的误差会不断累积,导致机器人偏离其 训练分布,进而进入难以恢复的状态 [47, 64]。这一问题 在精细操作场景中尤为突出 [29]。缓解复合误差的一种方 法是允许额外的同策略交互和专家纠正,例如 DAgger [47] 及其变体 [30, 40, 24]。然而,专家标注可能耗时, 且通过遥操作接口进行标注并不自然 [29]。也可以在示教 采集阶段注入噪声,以获得包含纠正行为的数据集 [36], , 但对于精细操作而言,这种噪声注入可能直接导致任务失 败,降低遥操作系统的灵巧性。为规避这些问题,先前工 作以离线方式生成合成的纠正数据[16, 29, 70]。但它们局 限于可获得低维状态的场景,或抓取等特定类型的任务。 由于这些限制,我们需要从另一种角度解决复合误差问题, 并使其兼容高维视觉观测。我们提出通过动作分块来缩短 任务的有效时域,即预测动作序列而非单个动作,然后对 重叠的动作块进行集成,以生成既准确又平滑的轨迹。
+双臂操作。双臂操作在机器人领域已有很长历史,并随着 硬件成本的降低而日益普及。早期工作从经典控制的角度 处理双臂操作,其环境动力学已知 [54, 48], ,但设计此 类模型可能十分耗时,而且对于具有复杂物理属性的物体, 这些模型可能并不准确。最近,学习已被引入双臂系统,
+例如强化学习 [9, 10], 、模仿人类演示 [34, 37, 59,
+67, 32], ,或学习预测可串联在一起的关键点
+
+
+top camera
+front camera
+wrist camera wrist camera
+grip tape
+see-through gripper
+adjustable velcro
+50cm
+60cm
+#Dofs
+Reach
+Span
+Repeatability
+Accuracy
+Working Payload
+6+gripper
+750mm
+1500mm
+1mm
+5-8mm
+750g
+ViperX 6dof Arm (follower)
+red: bimanual workspace
+Fig. 3: Left: Camera viewpoints of the front, top, and two wrist cameras, together with an illustration of the bimanual workspace of ALOHA. Middle: Detailed view of the “handle and scissor” mechanism and custom grippers. Right: Technical spec of the ViperX 6dof robot [1].
+motor primitives [20, 19, 50]. Some of the works also focus on fine-grained manipulation tasks such as knot untying, cloth flattening, or even threading a needle [19, 18, 31], while using robots that are considerably more expensive, e.g. the da Vinci surgical robot or ABB YuMi. Our work turns to low-cost hardware, e.g. arms that cost around $5k each, and seeks to enable them to perform high-precision, closed-loop tasks. Our teleoperation setup is most similar to Kim et al. [32], which also uses joint-space mapping between the leader and follower robots. Unlike this previous system, we do not make use of special encoders, sensors, or machined components. We build our system with only off-the-shelf robots and a handful of 3D printed parts, allowing non-experts to assemble it in less than 2 hours.
+III. ALOHA: A LOW-COST OPEN-SOURCE HARDWARE
+SYSTEM FOR BIMANUAL TELEOPERATION
+We seek to develop an accessible and high-performance teleoperation system for fine manipulation. We summarize our design considerations into the following 5 principles.
+1) Low-cost: The entire system should be within budget for most robotic labs, comparable to a single industrial arm. 2) Versatile: It can be applied to a wide range of fine manipulation tasks with real-world objects. 3) User-friendly: The system should be intuitive, reliable, and easy to use. 4) Repairable: The setup can be easily repaired by researchers, when it inevitably breaks. 5) Easy-to-build: It can be quickly assembled by researchers, with easy-to-source materials.
+When choosing the robot to use, principles 1, 4, and 5 lead us to build a bimanual parallel-jaw grippers setup with two ViperX 6-DoF robot arms [1, 66]. We do not employ dexterous hands due to price and maintenance considerations. The ViperX arm used has a working payload of 750g and 1.5m span, with an accuracy of 5-8mm. The robot is modular and simple to repair: in the case of motor failure, the low-cost Dynamixel motors can be easily replaced. The robot can be purchased off-the-shelf for around $5600. The OEM fingers, however, are not versatile enough to handle fine manipulation tasks. We thus design our own 3D printed “see-through” fingers and fit it with gripping tape (Fig 3). This allows for good visibility
+when performing delicate operations, and robust grip even with thin plastic films. We then seek to design a teleoperation system that is maximally user-friendly around the ViperX robot. Instead of mapping the hand pose captured by a VR controller or camera to the end-effector pose of the robot, i.e. task-space mapping, we use direct joint-space mapping from a smaller robot, WidowX, manufactured by the same company and costs $3300 [2]. The user teleoperates by backdriving the smaller WidowX (“the leader”), whose joints are synchronized with the larger ViperX (“the follower”). When developing the setup, we noticed a few benefits of using joint-space mapping compared to task-space. (1) Fine manipulation often requires operating near singularities of the robot, which in our case has 6 degrees of freedom and no redundancy. Off-the-shelf inverse kinematics (IK) fails frequently in this setting. Joint space mapping, on the other hand, guarantees high-bandwidth control within the joint limits, while also requiring less computation and reducing latency. (2) The weight of the leader robot prevents the user from moving too fast, and also dampens small vibrations. We notice better performance on precise tasks with jointspace mapping rather than holding a VR controller. To further improve the teleoperation experience, we design a 3D-printed “handle and scissor” mechanism that can be retrofitted to the leader robot (Fig 3). It reduces the force required from the operator to backdrive the motor, and allows for continuous control of the gripper, instead of binary opening or closing. We also design a rubber band load balancing mechanism that partially counteracts the gravity on the leader side. It reduces the effort needed from the operator and makes longer teleoperation sessions (e.g. >30 minutes) possible. We include more details about the setup in the project website. The rest of the setup includes a robot cage with 20×20mm aluminum extrusions, reinforced by crossing steel cables. There is a total of four Logitech C922x webcams, each streaming 480×640 RGB images. Two of the webcams are mounted on the wrist of the follower robots, allowing for a close-up view of the grippers. The remaining two cameras are mounted on the front and at the top respectively (Fig 3). Both the teleoperation and data recording happen at 50Hz. With the design considerations above, we build the bimanual teleoperation setup ALOHA within a 20k USD budget, compa
+顶部相机
+前置相机
+腕部相机 腕部相机
+防滑胶带
+透明夹爪
+可调节魔术贴
+50cm
+60cm
+#自由度
+到达 Span
+重复精度
+精度
+工作负载
+夹爪
+750mm
+1500mm
+1mm
+5‐8mm
+750g
+ViperX 六自由度机械臂(从动)
+红色:双臂工作空间
+图 3:左:前部、顶部和两个腕部相机的视角,以及 ALOHA 双臂工作空间的示意图。中:“手柄与剪刀”机构及定制夹爪的详细视图。 右:ViperX 6 自由度机器人的技术规格 [1]。
+运动基元 [20, 19, 50]。一些工作还关注细粒度操作任务, 例如解结、铺平布料,甚至穿针 [19, 18, 31], ,同时使用 价格高得多的机器人,例如达芬奇手术机器人或 ABB YuMi。我们的工作转向低成本硬件,例如每条成本约 5000 美元的机械臂,并力求使其能够执行高精度、闭环 任务。我们的遥操作设置与 Kim 等人 [32], 最为相似, 后者同样在主机器人与从机器人之间使用关节空间映射。 与此前系统不同,我们不使用特殊编码器、传感器或机加 工部件。我们仅使用现成机器人和少量 3D 打印部件构建 系统,使非专家也能在不到 2 小时内完成组装。
+III. ALOHA:用于双臂遥操作的低成本开源硬件系统
+我们旨在开发一套易于获取且高性能的遥操作系统, 用于精细操作。我们将设计考量总结为以下 5 条原则。
+1)低成本:整个系统的预算应在大多数机器人实验室可 承受范围内,与单台工业机械臂相当。2)通用性:它可 应用于使用真实物体的广泛精细操作任务。3)用户友好: 系统应直观、可靠且易于使用。4)可维修性:当装置不 可避免地发生损坏时,研究人员可以轻松修复。5)易于 构建:研究人员可使用易于采购的材料快速组装。
+在选择要使用的机器人时,原则1、4和5引导我们构建一 个带有两个ViperX六自由度机械臂的双臂平行夹爪装置 [1, 66]。由于价格和维护方面的考虑,我们不采用灵巧手。 所使用的ViperX机械臂有效负载为750g,跨度为1.5m,精 度为5‐8mm。该机器人采用模块化设计且易于维修:如果电 机发生故障,可以轻松更换低成本的Dynamixel电机。该机 器人可以现货购买,价格约为5600美元。然而,原厂夹指的 通用性不足以处理精细操作任务。因此,我们设计了自己的 3D打印“透明”夹指,并为其配上抓取胶带(图3)。这提 供了良好的可见性
+在进行精细操作时,并能即使在薄塑料薄膜上实现稳固抓握。
+随后,我们寻求围绕 ViperX 机器人设计一套尽可能 用户友好的遥操作系统。我们没有将 VR 控制器或摄像头 捕获的手部姿态映射到机器人的末端执行器姿态,即任务 空间映射,而是使用来自同一公司制造、成本为 $3300 [2] 的较小机器人 WidowX 的直接关节空间映射。用户通过 反向驱动较小的 WidowX(“主端”)来进行遥操作, 其关节与较大的 ViperX(“从端”)同步。在开发该装 置时,我们注意到与任务空间相比,使用关节空间映射有 几个好处。(1)精细操作通常需要在机器人奇异点附近 操作,而在我们的情况中,该机器人具有 6 个自由度且没 有冗余。现成的逆运动学(IK)在此设置下经常失效。另 一方面,关节空间映射可在关节限位内保证高带宽控制, 同时所需计算更少并降低延迟。(2)主端机器人的重量 可防止用户移动过快,并抑制微小振动。我们注意到,在 精确任务上,使用关节空间映射比握持 VR 控制器表现更 好。为进一步改善遥操作体验,我们设计了一种 3D 打印 的“手柄与剪刀”机构,可改装到主端机器人上(图3)。 它减少了操作员反向驱动电机所需的力,并允许对夹爪进 行连续控制,而不是二值式张开或闭合。我们还设计了一 种橡皮筋负载平衡机构,可部分抵消主端侧的重力。它减 少了操作员所需的用力,并使更长时间的遥操作会话(例 如 >30 分钟)成为可能。我们在项目网站上提供了有关 该装置的更多细节。
+其余设置包括一个由 20×20mm铝型材构成的机器人 围栏,并用交叉钢缆加固。总共有四个 Logitech C922x 网络摄像头,每个都流式传输480×640 RGB图像。 其中两个网络摄像头安装在从动机器人的腕部,可近距离 观察夹爪。其余两个摄像头分别安装在正面和顶部(图 3)。遥操作和数据记录均以 50Hz 进行。
+基于上述设计考虑,我们在 2 万美元预算内搭建了双臂 遥操作装置 ALOHA,可
+
+
+Action Chunking + Temporal Ensemble
+transformer encoder
+......
+transformer decoder
+joints
+cam 1 cam 4 position embeddings (fixed)
+action sequence
+480X640X3
+1
+2
+3
+4
+CNN +PosEmb
+...
+transformer encoder
+...
+joints action sequence + PosEmb
+t=0
+t=1
+t=2
+t=3
+01 23 4 56 t=0
+t=4
+...
+7
+[CLS]
+...
+style variable
+Action Chunking
+x [0.5, 0.3, 0.2, 0.1] =
+...
+.........
+Fig. 4: Architecture of Action Chunking with Transformers (ACT). We train ACT as a Conditional VAE (CVAE), which has an encoder and a decoder. Left: The encoder of the CVAE compresses action sequence and joint observation into z, the style variable. The encoder is discarded at test time. Right: The decoder or policy of ACT synthesizes images from multiple viewpoints, joint positions, and z with a transformer encoder, and predicts a sequence of actions with a transformer decoder. z is simply set to the mean of the prior (i.e. zero) at test time.
+Action Chunking + Temporal Ensemble
+transformer encoder
+......
+transformer decoder
+joints
+cam 1 cam 4 position embeddings (fixed)
+action sequence
+480X640X3
+1
+2
+3
+4
+CNN +PosEmb
+...
+transformer encoder
+...
+joints action sequence + PosEmb
+t=0
+t=1
+t=2
+t=3
+01 23 4 56 t=0
+t=4
+...
+7
+[CLS]
+...
+style variable
+Action Chunking
+x [0.5, 0.3, 0.2, 0.1] =
+...
+.........
+Fig. 5: We employ both Action Chunking and Temporal Ensembling when applying actions, instead of interleaving observing and executing.
+rable to a single research arm such as Franka Emika Panda. ALOHA enables the teleoperation of:
+• Precise tasks such as threading zip cable ties, picking credit cards out of wallets, and opening or closing ziploc bags. • Contact-rich tasks such as inserting 288-pin RAM into a computer motherboard, turning pages of a book, and assembling the chains and belts in the NIST board #2 [4] • Dynamic tasks such as juggling a ping pong ball with a real ping pong paddle, balancing the ball without it falling off, and swinging open plastic bags in the air.
+Skills such as threading a zip tie, inserting RAM, and juggling ping pong ball, to our knowledge, are not available for existing teleoperation systems with 5-10x the budget [21, 5]. We include a more detailed price & capability comparison in Appendix A, as well as more skills that ALOHA is capable of in Figure 9. To make ALOHA more accessible, we open-source all software and hardware with a detailed tutorial covering 3D printing, assembling the frame to software installations. You can find the tutorial on the project website.
+IV. ACTION CHUNKING WITH TRANSFORMERS
+As we will see in Section V, existing imitation learning algorithms perform poorly on fine-grained tasks that require high-frequency control and closed-loop feedback. We therefore develop a novel algorithm, Action Chunking with Transformers (ACT), to leverage the data collected by ALOHA. We first summarize the pipeline of training ACT, then dive into each of the design choices.
+To train ACT on a new task, we first collect human demonstrations using ALOHA. We record the joint positions of the leader robots (i.e. input from the human operator) and use them as actions. It is important to use the leader joint positions instead of the follower’s, because the amount of force applied is implicitly defined by the difference between them, through the low-level PID controller. The observations are composed of the current joint positions of follower robots and the image feed from 4 cameras. Next, we train ACT to predict the sequence of future actions given the current observations. An action here corresponds to the target joint positions for both arms in the next time step. Intuitively, ACT tries to imitate what a human operator would do in the following time steps given current observations. These target joint positions are then tracked by the low-level, high-frequency PID controller inside Dynamixel motors. At test time, we load the policy that achieves the lowest validation loss and roll it out in the environment. The main challenge that arises is compounding errors, where errors from previous actions lead to states that are outside of training distribution.
+A. Action Chunking and Temporal Ensemble
+To combat the compounding errors of imitation learning in a way that is compatible with pixel-to-action policies (Figure II), we seek to reduce the effective horizon of long trajectories collected at high frequency. We are inspired by action chunking, a neuroscience concept where individual actions are grouped together and executed as one unit, making them more efficient to store and execute [35]. Intuitively, a chunk of actions could correspond to grasping a corner of the candy wrapper or inserting a battery into the slot. In our implementation, we fix the chunk size to be k: every k steps, the agent receives an observation, generates the next k actions, and executes the actions in sequence (Figure 5). This implies a k-fold reduction in the effective horizon of the task. Concretely, the policy models πθ(at:t+k|st) instead of πθ(at|st). Chunking can also help model non-Markovian behavior in human demonstrations. Specifically, a single-step policy would struggle with temporally correlated confounders, such as pauses in the middle of a demonstration [61], since the behavior not only depends on the state, but also the timestep. Action chunking can mitigate
+动作分块 + 时序集成
+Transformer
+编码器
+... ...
+Transformer
+解码器
+关节
+摄像头 1
+摄像头 4 位置嵌入(固定)
+动作序列
+480X640X3
+1
+2
+3
+4
+CNN +位置嵌入
+...
+Transformer
+编码器
+...
+动作序列 + PosEmb
+关节
+t=0
+t=1
+t=2
+t=3
+01 23 4 56 t=0
+t=4
+7
+[CLS]
+...
+样式变量
+动作分块
+x [0.5,0.3,0.2,0.1] =
+...
+.........
+图 4:基于 Transformer 的动作分块(Action Chunking with Transformers,ACT)架构。我们将 ACT 训练为条件 VAE(CVAE),其包含编码器 和解码器。左图:CVAE 的编码器将动作序列和关节观测压缩为 z,即风格变量。测试时会丢弃该编码器。右图:ACT 的解码器或策略使用 Transformer 编码器融合来自多个视角的图像、关节位置和 z ,并使用 Transformer 解码器预测动作序列。测试时, z 直接设置为先验均值(即零)。
+动作分块 + 时序集成
+Transformer
+编码器
+... ...
+Transformer
+解码器
+关节
+摄像头 1
+摄像头 4 位置嵌入(固定)
+动作序列
+480X640X3
+1
+2
+3
+4
+CNN
++位置嵌入
+...
+Transformer
+编码器
+...
+动作序列 + PosEmb
+关节
+t=0
+t=1
+t=2
+t=3
+01 23 4 56 t=0
+t=4
+7
+[CLS]
+...
+样式变量
+动作分块
+x [0.5,0.3,0.2,0.1] =
+...
+.........
+图 5:在执行动作时,我们同时采用动作分块和时间集成( Temporal Ensembling),而不是交替进行观察和执行。
+与单台研究用机械臂(如 Franka Emika Panda)相当。
+ALOHA 可对以下对象进行遥操作: • 精确任务,例如穿扎带、从钱包中取出信用卡,以及打开或闭 合自封袋。 • 接触丰富的任务,例如将 288 针 RAM 插入计算机主板、 翻书页,以及在 NIST 板 #2 [4] 上组装链条和皮带
+• 动态任务,例如用真实的乒乓球拍颠乒乓球、让球保持 平衡而不掉落,以及在空气中甩开塑料袋。
+据我们所知,诸如穿扎带、插入内存条以及颠乒乓球等技 能,在预算为 [21, 5] 的 5–10 倍的现有遥操作系统中尚无 法实现。我们在附录 A 中提供了更详细的价格与能力比较, 并在图 9 中展示了 ALOHA 能够完成的更多技能。为了让 ALOHA 更易于获取,我们开源了所有软件和硬件,并提 供了详细教程,内容涵盖从 3D 打印、组装框架到软件安 装。你可以在项目网站上找到该教程。
+IV. 使用 Transformer 的动作分块
+正如我们将在第 V 节中看到的,现有的模仿学习算法在 需要高频控制和闭环反馈的细粒度任务上表现不佳。因此, 我们开发了一种新算法——基于 Transformer 的动作分块 (Action Chunking with Transformers,ACT),以利 用 ALOHA 收集的数据。我们首先概述训练 ACT 的流程, 然后深入探讨每一项设计选择。
+为了在新任务上训练 ACT,我们首先使用 ALOHA 收集人类演示。我们记录主机器人(即人类操作员的输入) 的关节位置,并将其用作动作。使用主机器人的关节位置 而不是从动机器人的关节位置很重要,因为施加的力的大 小是通过底层 PID 控制器由两者之间的差异隐式定义的。 观测由从动机器人的当前关节位置以及 4 个摄像头的图像 输入组成。接下来,我们训练 ACT 根据当前观测预测未 来动作序列。这里的每个动作对应于下一时间步两条机械 臂的目标关节位置。直观地说,ACT 试图根据当前观测模 仿人类操作员在后续时间步中会做什么。这些目标关节位 置随后由 Dynamixel 电机内部的底层高频 PID 控制器进 行跟踪。在测试时,我们加载在验证损失最低的策略,并 在环境中执行它。出现的主要挑战是复合误差,即先前动 作产生的误差会导致状态超出训练分布。
+A. 动作分块与时间集成
+为了以与像素到动作策略兼容的方式应对模仿学习中 的复合误差(图 II),我们试图缩短以高频采集的长轨迹 的有效时域。我们受到动作分块的启发;动作分块是一个 神经科学概念,其中将单个动作分组并作为一个单元执行, 从而使其更高效地存储和执行 [35]。直观地说,一个动作 块可以对应于抓住糖果包装纸的一角,或将电池插入槽中。 在我们的实现中,我们将块大小固定为 k:每隔 k 步, 智能体接收一次观测,生成接下来的 k 个动作,并按顺 序执行这些动作(图 5)。这意味着任务的有效时域缩短 为原来的 1/ k。具体而言,该策略建模的是 πθ(at:t+k|st), 而不是 πθ(at|st)。分块还可以帮助建模人类演示中的非马 尔可夫行为。具体来说,单步策略将难以处理时间相关的 混杂因素,例如演示中途的停顿 [61], ,因为该行为不仅 取决于状态,还取决于时间步。动作分块可以缓解
+
+
+Algorithm 1 ACT Training
+1: Given: Demo dataset D, chunk size k, weight β. 2: Let at, ot represent action and observation at timestep t, o ̄t represent ot without image observations. 3: Initialize encoder qφ(z|at:t+k, o ̄t) 4: Initialize decoder πθ(ˆat:t+k|ot, z) 5: for iteration n = 1, 2, ... do 6: Sample ot, at:t+k from D 7: Sample z from qφ(z|at:t+k, o ̄t) 8: Predict aˆt:t+k from πθ(ˆat:t+k|ot, z)
+9: Lreconst = MSE (ˆat:t+k, at:t+k)
+10: Lreg = DKL(qφ(z|at:t+k, o ̄t) ‖ N (0, I ))
+11: Update θ, φ with ADAM and L = Lreconst + βLreg
+Algorithm 2 ACT Inference
+1: Given: trained πθ, episode length T , weight m. 2: Initialize FIFO buffers B[0 : T ], where B[t] stores actions predicted for timestep t. 3: for timestep t = 1, 2, ...T do 4: Predict ˆat:t+k with πθ(ˆat:t+k|ot, z) where z = 0 5: Add ˆat:t+k to buffers B[t : t + k] respectively 6: Obtain current step actions At = B[t] 7: Apply at = ∑
+i wiAt[i]/ ∑
+i wi, with wi = exp(−m ∗ i)
+this issue when the confounder is within a chunk, without introducing the causal confusion issue for history-conditioned policies [12]. A naïve implementation of action chunking can be suboptimal: a new environment observation is incorporated abruptly every k steps and can result in jerky robot motion. To improve smoothness and avoid discrete switching between executing and observing, we query the policy at every timestep. This makes different action chunks overlap with each other, and at a given timestep there will be more than one predicted action. We illustrate this in Figure 5 and propose a temporal ensemble to combine these predictions. Our temporal ensemble performs a weighted average over these predictions with an exponential weighting scheme wi = exp(−m ∗ i), where w0 is the weight for the oldest action. The speed for incorporating new observation is governed by m, where a smaller m means faster incorporation. We note that unlike typical smoothing, where the current action is aggregated with actions in adjacent timesteps, which leads to bias, we aggregate actions predicted for the same timestep. This procedure also incurs no additional training cost, only extra inference-time computation. In practice, we find both action chunking and temporal ensembling to be important for the success of ACT, which produces precise and smooth motion. We discuss these components in more detail in the ablation studies in Subsection VI-A.
+B. Modeling human data
+Another challenge that arises is learning from noisy human demonstrations. Given the same observation, a human can use different trajectories to solve the task. Humans will also be more stochastic in regions where precision matters less [38]. Thus, it is important for the policy to focus on regions where high precision matters. We tackle this problem by training our
+action chunking policy as a generative model. Specifically, we train the policy as a conditional variational autoencoder (CVAE) [55], to generate an action sequence conditioned on current observations. The CVAE has two components: a CVAE encoder and a CVAE decoder, illustrated on the left and right side of Figure 4 respectively. The CVAE encoder only serves to train the CVAE decoder (the policy) and is discarded at test time. Specifically, the CVAE encoder predicts the mean and variance of the style variable z’s distribution, which is parameterized as a diagonal Gaussian, given the current observation and action sequence as inputs. For faster training in practice, we leave out the image observations and only condition on the proprioceptive observation and the action sequence. The CVAE decoder, i.e. the policy, conditions on both z and the current observations (images + joint positions) to predict the action sequence. At test time, we set z to be the mean of the prior distribution i.e. zero to deterministically decode. The whole model is trained to maximize the log-likelihood of demonstration action chunks, i.e. minθ − ∑
+st,at:t+k∈D log πθ(at:t+k|st), with the standard VAE objective which has two terms: a reconstruction loss and a term that regularizes the encoder to a Gaussian prior. Following [23], we weight the second term with a hyperparameter β. Intuitively, higher β will result in less information transmitted in z [62]. Overall, we found the CVAE objective to be essential in learning precise tasks from human demonstrations. We include a more detailed discussion in Subsection VI-B.
+C. Implementing ACT
+We implement the CVAE encoder and decoder with transformers, as transformers are designed for both synthesizing information across a sequence and generating new sequences. The CVAE encoder is implemented with a BERT-like transformer encoder [13]. The inputs to the encoder are the current joint positions and the target action sequence of length k from the demonstration dataset, prepended by a learned “[CLS]” token similar to BERT. This forms a k +2 length input (Figure 4 left). After passing through the transformer, the feature corresponding to “[CLS]” is used to predict the mean and variance of the “style variable” z, which is then used as input to the decoder. The CVAE decoder (i.e. the policy) takes the current observations and z as the input, and predicts the next k actions (Figure 4 right). We use ResNet image encoders, a transformer encoder, and a transformer decoder to implement the CVAE decoder. Intuitively, the transformer encoder synthesizes information from different camera viewpoints, the joint positions, and the style variable, and the transformer decoder generates a coherent action sequence. The observation includes 4 RGB images, each at 480 × 640 resolution, and joint positions for two robot arms (7+7=14 DoF in total). The action space is the absolute joint positions for two robots, a 14-dimensional vector. Thus with action chunking, the policy outputs a k × 14 tensor given the current observation. The policy first process the images with ResNet18 backbones [22], which convert 480 × 640 × 3 RGB images into 15 × 20 × 512 feature maps. We then flatten along the spatial dimension to obtain a sequence of 300 × 512. To preserve the spatial information, we add a 2D sinusoidal
+算法 1 ACT 训练
+1:给定:演示数据集 D,块大小 k,权重 β。 2:令 at、 ot 表示时间步 t、 o ̄t 处的动作和观测 表示不含图像观测的 ot 。
+3:初始化编码器 qφ(z|at:t+k,  ̄
+ot) 4:初始化解码器 πθ(aˆt:t+k|ot, z)
+5: 对于迭代 n = 1 , 2, ... 执行 6: 从 D 中采样 ot、 at:t+k 7: 从 qφ(z|at:t+k, o ̄t) 中采样 z 8: 从 πθ(aˆt:t+k|ot, z) 预测 aˆt:t+k
+9: Lreconst = MSE(aˆt:t+k, at:t+k)
+10: Lreg = DKL(qφ(z|at:t+k, o ̄t) ‖ N (0, I ))
+11: 使用 ADAM 和 L = Lreconst + βLreg 更新 θ, φ
+算法 2:ACT 推理
+1:给定:训练好的 πθ、回合长度 T 、权重 m。2:初始化 FIFO 缓冲区 B[0 : T ],其中 B[t] 存储针对时间步 t 预测 的动作。3:对于时间步 t = 1, 2, ...T 执行 4:使用 πθ(ˆ at:t+k|ot, z) 预测 aˆt:t+k ,其中 z = 0 5:将 aˆt:t+k 分别添加到缓 冲区 B[t : t + k] 6:获取当前步动作 At = B[t] 7:应用 at = ∑
+i wiAt[i]/ ∑
+i wi,其中 wi = exp(−m ∗ i)
+当混杂因素位于一个动作块内时的这一问题,同时不会为 以历史为条件的策略 [12] 引入因果混淆问题。
+动作分块的一种朴素实现可能并非最优:每 k 步就 会突然纳入新的环境观测,这可能导致机器人运动出现抖 动。为了提高平滑性并避免在执行与观测之间发生离散切 换,我们在每个时间步都查询策略。这使得不同的动作块 彼此重叠,并且在给定时间步上会有不止一个预测动作。 我们在图 5 中对此进行说明,并提出一种时序集成来组合 这些预测。我们的时序集成使用指数加权方案 wi = exp(−m ∗ i) 对这些预测执行加权平均,其中 w0 是最早 动作的权重。纳入新观测的速度由 m 控制,其中较小的 m 意味着更快的纳入。我们注意到,与典型平滑不同—— 典型平滑会将当前动作与相邻时间步的动作聚合,从而导 致偏差——我们聚合的是为同一时间步预测的动作。该过 程也不会产生额外的训练成本,只会增加推理时的计算量。 在实践中,我们发现动作分块和时序集成对于 ACT 的成 功都很重要,ACT 能产生精确且平滑的运动。我们在第 VI‐A 小节的消融研究中更详细地讨论这些组件。
+B. 对人类数据建模
+另一个挑战是从含有噪声的人类演示中学习。给定相 同的观测,人类可以使用不同的轨迹来完成任务。在精度 要求较低的区域,人类也会表现出更强的随机性 [38]。因 此,策略应聚焦于高精度至关重要的区域。我们通过训练 我们的
+将动作分块策略训练为生成模型。具体而言,我们将该策 略训练为条件变分自编码器(CVAE)[55], ,以根据当前 观测生成动作序列。CVAE 包含两个组件:CVAE 编码器 和 CVAE 解码器,分别如图 4 的左侧和右侧所示。 CVAE 编码器仅用于训练 CVAE 解码器(即策略),并在 测试时被丢弃。具体而言,给定当前观测和动作序列作为 输入,CVAE 编码器预测风格变量 z 的分布的均值和方差, 该分布被参数化为对角高斯分布。为了在实践中加快训练, 我们省略图像观测,仅以本体感觉观测和动作序列为条件。 CVAE 解码器(即策略)同时以 z 和当前观测(图像 + 关节位置)为条件来预测动作序列。在测试时,我们将 z 设为先验分布的均值,即零,以进行确定性解码。整个模
+型被训练以最大化演示动作块的对数似然,即 min θ −∑
+st,at:t+k∈D log πθ(at:t+k|st),并采用标准的 VAE 目 标,该目标包含两项:重建损失,以及一个将编码器正则 化到高斯先验的项。遵循 [23],,我们用一个超参数 β 对 第二项进行加权。直观地说,更高的 β 会导致在 z [62] 中传递的信息更少。总体而言,我们发现 CVAE 目标对于 从人类演示中学习精确任务至关重要。我们在第 VI‐B 小 节中提供了更详细的讨论。
+C. 实现 ACT
+我们使用 Transformer 实现 CVAE 编码器和解码器, 因为 Transformer 既用于综合序列中的信息,也用于生成 新序列。CVAE 编码器使用类似 BERT 的 Transformer 编 码器 [13] 实现。编码器的输入是当前关节位置,以及来自示 范数据集、长度为 k 的目标动作序列,并在其前面加上一 个类似 BERT 的可学习“[CLS]”标记。这形成了长度为 k +2 的输入(图 4 左)。经过 Transformer 后,对应于 “[CLS]”的特征用于预测“风格变量” z 的均值和方差,随 后该变量作为解码器的输入。CVAE 解码器(即策略)将当 前观测和 z 作为输入,并预测接下来的 k 个动作(图 4 右)。 我们使用 ResNet 图像编码器、Transformer 编码器和 Transformer 解码器来实现 CVAE 解码器。直观地说, Transformer 编码器综合来自不同相机视角、关节位置和风 格变量的信息,而 Transformer 解码器生成连贯的动作序 列。观测包括 4 张 RGB 图像(每张分辨率为 480 × 640 )以 及两条机械臂的关节位置(共 7+7=14 个自由度)。动作空 间是两台机器人的绝对关节位置,即一个 14 维向量。因此, 采用动作分块时,策略在给定当前观测的情况下输出一个 k × 14 张量。策略首先使用 ResNet18 主干网络 [22], 处 理图像,这些主干网络将 480 × 640 × 3 张 RGB 图像转换为 15 × 20 × 512 个特征图。然后,我们沿空间维度展平,得到 300 × 512 的序列。为了保留空间信息,我们添加一个二维正 弦
+
+
+position embedding to the feature sequence [8]. Repeating this for all 4 images gives a feature sequence of 1200 × 512 in dimension. We then append two more features: the current joint positions and the “style variable” z. They are projected from their original dimensions to 512 through linear layers respectively. Thus, the input to the transformer encoder is 1202×512. The transformer decoder conditions on the encoder output through cross-attention, where the input sequence is a fixed position embedding, with dimensions k × 512, and the keys and values are coming from the encoder. This gives the transformer decoder an output dimension of k × 512, which is then down-projected with an MLP into k × 14, corresponding to the predicted target joint positions for the next k steps. We use L1 loss for reconstruction instead of the more common L2 loss: we noted that L1 loss leads to more precise modeling of the action sequence. We also noted degraded performance when using delta joint positions as actions instead of target joint positions. We include a detailed architecture diagram in Appendix C. We summarize the training and inference of ACT in Algorithms 1 and 2. The model has around 80M parameters, and we train from scratch for each task. The training takes around 5 hours on a single 11G RTX 2080 Ti GPU, and the inference time is around 0.01 seconds on the same machine.
+V. EXPERIMENTS
+We present experiments to evaluate ACT’s performance on fine manipulation tasks. For ease of reproducibility, we build two simulated fine manipulation tasks in MuJoCo [63], in addition to 6 real-world tasks with ALOHA. We provide videos for each task on the project website.
+A. Tasks
+All 8 tasks require fine-grained, bimanual manipulation, and are illustrated in Figure 6. For Slide Ziploc, the right gripper needs to accurately grasp the slider of the ziploc bag and open it, with the left gripper securing the body of the bag. For Slot Battery, the right gripper needs to first place the battery into the slot of the remote controller, then using the tip of fingers to delicately push in the edge of the battery, until it is fully inserted. Because the spring inside the battery slot causes the remote controller to move in the opposite direction during insertion, the left gripper pushes down on the remote to keep it in place. For Open Cup, the goal is to open the lid of a small condiment cup. Because of the cup’s small size, the grippers cannot grasp the body of the cup by just approaching it from the side. Therefore we leverage both grippers: the right fingers first lightly tap near the edge of the cup to tip it over, and then nudge it into the open left gripper. This nudging step requires high precision and closing the loop on visual perception. The left gripper then closes gently and lifts the cup off the table, followed by the right finger prying open the lid, which also requires precision to not miss the lid or damage the cup. The goal of Thread Velcro is to insert one end of a velcro cable tie into the small loop attached to other end. The left gripper needs to first pick up the velcro tie from the
+table, followed by the right gripper pinching the tail of the tie in mid-air. Then, both arms coordinate to insert one end of the velcro tie into the other in mid-air. The loop measures 3mm x 25mm, while the velcro tie measures 2mm x 10-25mm depending on the position. For this task to be successful, the robot must use visual feedback to correct for perturbations with each grasp, as even a few millimeters of error during the first grasp will compound in the second grasp mid-air, giving more than a 10mm deviation in the insertion phase. For Prep Tape, the goal is to hang a small segment of the tape on the edge of a cardboard box. The right gripper first grasps the tape and cuts it with the tape dispenser’s blade, and then hands the tape segment to the left gripper mid-air. Next, both arms approach the box, the left arm gently lays the tape segment on the box surface, and the right fingers push down on the tape to prevent slipping, followed by the left arm opening its gripper to release the tape. Similar to Thread Velcro, this task requires multiple steps of delicate coordination between the two arms. For Put On Shoe, the goal is to put the shoe on a fixed manniquin foot, and secure it with the shoe’s velcro strap. The arms would first need to grasp the tongue and collar of the shoe respectively, lift it up and approach the foot. Putting the shoe on is challenging because of the tight fitting: the arms would need to coordinate carefully to nudge the foot in, and both grasps need to be robust enough to counteract the friction between the sock and shoe. Then, the left arm goes around to the bottom of the shoe to support it from dropping, followed by the right arm flipping the velcro strap and pressing it against the shoe to secure. The task is only considered successful if the shoe clings to the foot after both arms releases. For the simulated task Transfer Cube, the right arm needs to first pick up the red cube lying on the table, then place it inside the gripper of the other arm. Due to the small clearance between the cube and the left gripper (around 1cm), small errors could result in collisions and task failure. For the simulated task Bimanual Insertion, the left and right arms need to pick up the socket and peg respectively, and then insert in mid-air so the peg touches the “pins” inside the socket. The clearance is around 5mm in the insertion phase. For all 8 tasks, the initial placement of the objects is either varied randomly along the 15cm white reference line (real-world tasks), or uniformly in 2D regions (simulated tasks). We provide illustrations of both the initial positions and the subtasks in Figure 6 and 7. Our evaluation will additionally report the performance for each of these subtasks. In addition to the delicate bimanual control required to solve these tasks, the objects we use also present a significant perception challenge. For example, the ziploc bag is largely transparent, with a thin blue sealing line. Both the wrinkles on the bag and the reflective candy wrappers inside can vary during the randomization, and distract the perception system. Other transparent or translucent objects include the tape and both the lid and body of the condiment cup, making them hard to perceive precisely and ill-suited for depth cameras. The black table top also creates a low-contrast against many objects of interest, such as the black velcro cable tie and the black
+位置嵌入被添加到特征序列 [8]。对所有 4 张图像重复此 操作,得到维度为 1200 × 512 的特征序列。然后,我们 再追加两个特征:当前关节位置和“风格变量” z。它们 分别通过线性层从原始维度投影到 512 维。因此, Transformer 编码器的输入是 1202×512。 Transformer 解码器通过交叉注意力以编码器输出为条 件,其中输入序列是固定的位置嵌入,维度为 k × 512, 而键和值来自编码器。这使 Transformer 解码器的输出 维度为 k × 512,随后通过 MLP 降维投影为 k × 14,对 应于未来 k 步的预测目标关节位置。我们在重建中使用 L1 损失,而不是更常见的 L2 损失:我们注意到 L1 损失 能对动作序列进行更精确的建模。我们还注意到,当使用 增量关节位置而非目标关节位置作为动作时,性能会下降。 我们在附录 C 中提供了详细的架构图。
+我们在算法 1 和算法 2 中总结了 ACT 的训练与推理。 该模型约有 8000 万参数,并且我们针对每个任务从头开 始训练。在单块 11G RTX 2080Ti GPU 上训练约需 5 小 时,同一台机器上的推理时间约为 0.01 秒。
+V. 实验
+我们通过实验评估 ACT 在精细操作任务上的性能。 为了便于复现,除使用 ALOHA 的 6 个真实世界任务外, 我们还在 MuJoCo [63], 中构建了两个模拟的精细操作 任务。我们在项目网站上提供了每个任务的视频。
+A. 任务
+全部 8 项任务都需要精细的双臂操作,图 6 中展示了 这些任务。对于 Slide Ziploc(滑动拉链袋)任务,右夹 爪需要准确夹住拉链袋的滑块并将其打开,同时左夹爪固 定袋身。对于 Slot Battery(电池入槽)任务,右夹爪需 要先将电池放入遥控器的电池槽中,然后用指尖轻轻推入 电池边缘,直到电池完全插入。由于电池槽内的弹簧会在 插入过程中使遥控器向相反方向移动,左夹爪向下压住遥 控器以使其保持固定。对于 Open Cup(打开杯子)任务, 目标是打开一个小调料杯的盖子。由于杯子尺寸很小,夹 爪无法仅从侧面靠近就抓住杯身。因此我们同时利用两个 夹爪:右手指先轻敲杯子边缘附近使杯子倾倒,然后将其 轻推到张开的左夹爪中。这个轻推步骤需要高精度,并需 要基于视觉感知进行闭环控制。随后,左夹爪轻轻闭合, 将杯子从桌面上抬起,接着右手指撬开盖子;这一过程同 样需要精确,以免没碰到盖子或损坏杯子。Thread Velcro(穿魔术贴)的目标是将一根魔术贴线缆扎带的一 端插入连接在另一端上的小环中。左夹爪需要先从
+桌面上,随后右夹爪在半空中捏住扎带的尾部。然后,双 臂协调配合,在半空中将魔术贴扎带的一端插入另一端。 该环的尺寸为 3mm x 25mm,而魔术贴扎带的尺寸为 2mm x 10‐25mm,具体取决于位置。为了使该任务成功, 机器人必须利用视觉反馈来校正每次抓取时的扰动,因为 第一次抓取时即使只有几毫米的误差,也会在半空中的第 二次抓取中累积,导致插入阶段出现超过 10mm 的偏差。 对于 Prep Tape(备胶带)任务,目标是将一小段胶带挂 到纸板箱的边缘。右夹爪首先抓住胶带,并用胶带分配器 的刀片将其切断,然后在半空中将这段胶带交给左夹爪。 接下来,双臂靠近箱子,左臂将胶带段轻轻铺在箱子表面, 右手指向下压住胶带以防滑动,随后左臂张开夹爪释放胶 带。与 Thread Velcro 类似,该任务需要双臂之间进行 多步精细协调。对于 Put On Shoe(穿鞋)任务,目标是 将鞋穿到固定的假人脚上,并用鞋的魔术贴带将其固定。 双臂首先需要分别抓住鞋舌和鞋领,将其抬起并靠近脚。 穿鞋具有挑战性,因为贴合很紧:双臂需要仔细协调,将 脚轻推进去,并且两次抓取都需要足够稳固,以抵消袜子 和鞋之间的摩擦。然后,左臂绕到鞋底下方,防止鞋掉落, 随后右臂翻动魔术贴带并将其压紧在鞋上以固定。只有在 双臂释放后鞋仍附着在脚上,该任务才被视为成功。对于 仿真任务 Transfer Cube(转移方块),右臂需要先拿起 放在桌上的红色方块,然后将其放入另一只手臂的夹爪中。 由于方块与左夹爪之间的间隙很小(约 1cm),微小误差 就可能导致碰撞和任务失败。对于仿真任务 Bimanual Insertion(双臂插入),左臂和右臂需要分别拿起插座 和插销,然后在半空中进行插入,使插销碰到插座内部的 “引脚”。插入阶段的间隙约为 5mm。对于全部 8 项任 务,物体的初始摆放位置要么沿 15cm 白色参考线随机变 化(真实世界任务),要么在二维区域内均匀分布(仿真 任务)。我们在图 6 和图 7 中提供了初始位置和子任务的 图示。我们的评估还将额外报告每个子任务的性能。
+除了完成这些任务所需的精细双臂控制之外,我们使 用的物体也带来了显著的感知挑战。例如,Ziploc 袋大部 分是透明的,带有一条细蓝色的封口线。袋上的褶皱以及 内部反光的糖果包装纸都会在随机化过程中发生变化,并 干扰感知系统。其他透明或半透明物体包括胶带,以及调 料杯的盖子和杯身,这使它们难以被精确感知,也不适合 深度相机。黑色桌面还会与许多感兴趣物体形成低对比度, 例如黑色魔术贴扎带和黑色
+
+
+Slide Ziploc: Open the ziploc bag that is standing upright on the table. The bag is randomized along the 15cm white line. It is dropped from ~5cm above the table to randomize the deformation, which affects the height and appearance of the bag. The left arm first grasps the bag body (Subtask#1 Grasp) followed by the right arm pinching the slider (Subtask #2 Pinch). Then the right arm moves right to unzip the bag (Subtask #3 Open).
+Slot Battery: Insert the battery into the remote controller. The controller is randomized along the 15cm white line. The battery is initialized in roughly the same position with different rotations. The right arm first grasps the battery (Subtask#1 Grasp) then places it into the slot (Subtask#2 Place). The left arm presses onto the remote to prevent it from sliding, while the right arm pushes in the battery (Subtask#3 Insert).
+Open Cup: Pick up and open the lid of a translucent condiment cup. The cup is randomized along the 15cm white line. Both arms approach the cup, and the right gripper gently tips over the cup (Subtask#1 Tip Over) and pushes it into the gripper of the left arm. The left arm then gently closes its gripper and lifts the cup off the table (Subtask#2 Grasp). Next, the right gripper approaches the cup lid from below and prys open the lid.
+Thread Velcro: Pick up the velcro cable tie and insert one end into the small loop on the other end. The velcro tie is randomized along the 15cm white line. The left arm first picks up the velcro tie by pinching near the plastic loop (Subtask#1 Lift). The right arm grasps the tail of the velcro tie mid-air (Subtask#2 Grasp). Next, both arms coordinate to deform the velcro tie and insert one end of it into the plastic loop on the other end.
+Prep Tape: Hang a short segment of tape on the edge of the box. The tape dispenser is randomized along the 15cm white line. First, the right gripper grasps the tape from the side (Subtask#1 Grasp). It then lifts the tape and pulls to unroll it, followed by cutting it with the dispenser blade (Subtask#2 Cut). Next, the right gripper hands the tape segment to the left gripper in mid-air (Subtask#3 Handover), and both arms move toward the corner of the stationery cardboard box. The left arm then lays the tape segment flat on the surface of the box while the right gripper pushes down on the tape to prevent slipping. The left arm then opens its gripper to release the tape (Subtask#4 Hang).
+#1 #2 #3
+init.
+#1 #2 #3
+init.
+#1 #2 #3
+init.
+#1 #2 #3
+init.
+#1 #2 #3
+init. #4
+Real-World Task Definitions
+Put On Shoe: Put a velcro-strap shoe on a fixed manniquin foot. The shoe pose is randomized along the 15cm white line. First, both left and right grippers pick up the shoe (Subtask#1 Lift). Then both arms coordinate to put it on, with the heel touching the heel counter (Subtask#2 Insert). Next, the left arm moves to support the shoe (Subtask#3 Support), followed by the right arm securing the velcro strap (Subtask#4 Secure).
+#1 #2 #3
+init. #4
+Fig. 6: Real-World Task Definitions. For each of the 6 real-world tasks, we illustrate the initializations and the subtasks.
+滑动 Ziploc 袋:打开直立在桌面上的 Ziploc 袋。袋子沿 15 厘米白线随机放置。它从桌面上方 ~5cm 处落下,以随机形变,从而影响袋子的高度和外 观。左臂首先抓住袋身(子任务#1 抓取),随后右臂捏住拉链头(子任务 #2 捏住)。然后右臂向右移动,拉开袋子拉链(子任务 #3 打开)。
+电池入槽:将电池插入遥控器。遥控器沿 15 厘米白线随机放置。电池初始位置大致相同,但旋转角度不同。右臂首先抓住电池(子任 务#1 抓取),然后将其放入槽中(子任务#2 放置)。左臂按住遥控器以防其滑动,同时右臂将电池推入(子任务#3 插入)。
+打开杯子:拿起并打开半透明调料杯的杯盖。杯子的位置在 15 厘米长的白线范围内随机分布。双臂靠近杯子,右夹爪轻轻将杯子掀倒(子任务#1 掀倒), 并将其推入左臂的夹爪中。随后左臂轻轻闭合夹爪,将杯子从桌面上提起(子任务#2 抓取)。接着,右夹爪从下方靠近杯盖,并将杯盖撬开。
+穿魔术贴:拿起魔术贴扎带,并将一端插入另一端的小环中。魔术贴扎带沿15厘米白线随机放置。左臂先通过捏住塑料环附近来拿起魔术贴扎带(子 任务#1 提起)。右臂在空中抓住魔术贴扎带的尾端(子任务#2 抓取)。接着,双臂协同使魔术贴扎带变形,并将其一端插入另一端的塑料环中。
+准备胶带:将一小段胶带挂在盒子边缘。胶带切割器沿15厘米白线随机放置。首先,右夹爪从侧面抓住胶带(子任务#1 抓取)。然后将 其提起并拉动以展开胶带,接着用切割器刀片将其切断(子任务#2 切割)。接下来,右夹爪在空中将这段胶带交给左夹爪(子任务#3 交接),双臂移向文具纸板箱的角部。随后,左臂将这段胶带平铺在盒子表面,同时右夹爪向下压住胶带以防滑动。然后左臂张开夹爪 以松开胶带(子任务#4 挂放)。
+#1 #2 #3
+初始 化。
+#1 #2 #3
+初始化。
+#1 #2 #3
+初始化。
+#1 #2 #3
+初始化。
+#1 #2 #3
+初始化。 #4
+真实世界任务定义
+穿鞋:将一只带魔术贴绑带的鞋穿到固定的人体模型脚上。鞋的位姿沿 15cm 白线随机变化。首先,左右两个夹爪共同拾起鞋(子任务#1 抬起)。然后双臂协 调将其穿上,并使脚后跟抵住鞋后跟杯(子任务#2 穿入)。接着,左臂移动以支撑鞋(子任务#3 支撑),随后右臂系紧魔术贴绑带(子任务#4 固定)。
+#1 #2 #3
+初始 化。
+#4
+图 6:真实世界 d 任务定义。对于这 6 个真实世界任务中的每一个,我们都会展示初始化方式和子任务 s.
+
+
+Left: Cube Transfer. Transfer the red cube to the other arm. The right arm touches (#1) and grasps (#2) the red cube, then hands it to the left arm. Right: Bimanual Insertion. Insert the red peg into the blue socket. Both arms grasp (#1), let socket and peg make contact (#2) and insertion.
+20cm
+20cm
+10cm
+20cm
+10cm
+20cm
+init. #1 #2 #3 init. #1 #2 #3
+rand. region rand. regions
+Fig. 7: Simulated Task Definitions. For each of the 2 simulated tasks, we illustrate the initializations and the subtasks.
+Cube Transfer (sim) Bimanual Insertion (sim) Slide Ziploc (real) Slot Battery (real)
+Touched Lifted Transfer Grasp Contact Insert Grasp Pinch Open Grasp Place Insert
+BC-ConvMLP 34 | 3 17 | 1 1 | 0 5 | 0 1 | 0 1 | 0 0 0 0 0 0 0
+BeT 60 | 16 51 | 13 27 | 1 21 | 0 4 | 0 3 | 0 8 0 0 4 0 0
+RT-1 44 | 4 33 | 2 2 | 0 2 | 0 0 | 0 1 | 0 4 0 0 4 0 0
+VINN 13 | 17 9 | 11 3 | 0 6 | 0 1 | 0 1 | 0 28 0 0 20 0 0
+ACT (Ours) 97 | 82 90 | 60 86 | 50 93 | 76 90 | 66 32 | 20 92 96 88 100 100 96
+TABLE I: Success rate (%) for 2 simulated and 2 real-world tasks, comparing our method with 4 baselines. For the two simulated tasks, we report [training with scripted data | training with human data], with 3 seeds and 50 policy evaluations each. For the real-world tasks, we report training with human data, with 1 seed and 25 evaluations. Overall, ACT significantly outperforms previous methods.
+Open Cup (real) Thread Velcro (real) Prep Tape (real) Put On Shoe (real)
+Tip Over Grasp Open Lid Lift Grasp Insert Grasp Cut Handover Hang Lift Insert Support Secure
+BeT 12 0 0 24 0 0 8 0 0 0 12 0 0 0
+ACT (Ours) 100 96 84 92 40 20 96 92 72 64 100 92 92 92
+TABLE II: Success rate (%) for the remaining 3 real-world tasks. We only compare with the best performing baseline BeT.
+tape dispenser. Especially from the top view, it is challenging to localize the velcro tie because of the small projected area.
+B. Data Collection
+For all 6 real-world tasks, we collect demonstrations using ALOHA teleoperation. Each episode takes 8-14 seconds for the human operator to perform depending on the complexity of the task, which translates to 400-700 time steps given the control frequency of 50Hz. We record 50 demonstrations for each task, except for Thread Velcro which has 100. The total amount for demonstrations is thus around 10-20 minutes of data for each task, and 30-60 minutes in wall-clock time because of resets and teleoperator mistakes. For the two simulated tasks, we collect two types of demonstrations: one type with a scripted policy and one with human demonstrations. To teleoperate in simulation, we use the “leader robots” of ALOHA to control the simulated robot, with the operator looking at the real-time renderings of the environment on the monitor. In both cases, we record 50 successful demonstrations. We emphasize that all human demonstrations are inherently stochastic, even though a single person collects all of the demonstrations. Take the mid-air hand handover of the tape segment as an example: the exact position of the handover is different across each episode. The human has no visual or haptic reference to perform it in the same position. Thus to successfully perform the task, the policy will need to learn that the two grippers should never collide with each other during
+the handover, and the left gripper should always move to a position that can grasp the tape, instead of trying to memorize where exactly the handover happens, which can vary across demonstrations.
+C. Experiment Results
+We compare ACT with four prior imitation learning methods. BC-ConvMLP is the simplest yet most widely used baseline [69, 26], which processes the current image observations with a convolutional network, whose output features are concatenated with the joint positions to predict the action. BeT [49] also leverages Transformers as the architecture, but with key differences: (1) no action chunking: the model predicts one action given the history of observations; and (2) the image observations are pre-processed by a separately trained frozen visual encoder. That is, the perception and control networks are not jointly optimized. RT-1 [7] is another Transformerbased architecture that predicts one action from a fixed-length history of past observations. Both BeT and RT-1 discretize the action space: the output is a categorical distribution over discrete bins, but with an added continuous offset from the bincenter in the case of BeT. Our method, ACT, instead directly predicts continuous actions, motivated by the precision required in fine manipulation. Lastly, VINN [42] is a non-parametric method that assumes access to the demonstrations at test time. Given a new observation, it retrieves the k observations with the most similar visual features, and returns an action using
+左:立方体传递。传递 红色立方体到另一条手臂。右臂接触(#1)并抓取(#2)红色立方体,然后将其交给左臂 .
+右:双臂插入。插 入红色销钉到蓝色插座中。双臂抓取(#1),使插座和销钉接触(#2)并完成插入。
+20cm
+20cm
+10cm10cm
+20cm
+初始。 #1 #2 #3 初始化 #1 #2 #3
+随机区域 随机区域
+图 7:仿真 d 任务定义。对于这 2 个仿真任务中的每一个,我们展示了其初始化与子任务 .
+立方体转移(仿真) 双臂插入(仿真) 滑动密封袋(真实) 电池入槽(真实)
+接触 提起 转移 抓取 接触 插入 抓取 捏取 Open 抓取 放置 插入 BC‐ConvMLP 34 | 3 17 | 1 1 | 0 5 | 0 1 | 0 1 | 0 0 0 0 0 0 0
+BeT 60 | 16 51 | 13 27 | 1 21 | 0 4 | 0 3 | 0 8 0 0 4 0 0
+RT-1 44 | 4 33 | 2 2 | 0 2 | 0 0 | 0 1 | 0 4 0 0 4 0 0
+VINN 13 | 17 9 | 11 3 | 0 6 | 0 1 | 0 1 | 0 28 0 0 20 0 0
+ACT(我们的方
+法) 97 | 82 90 | 60 86 | 50 93 | 76 90 | 66 32 | 20 92 96 88 100 100 96
+表 I:2 个模拟任务和 2 个真实世界任务的成功率(%),比较我们的方法与 4 个基线方法。对于两个模拟任务,我们报告 [使用脚本数据训练 | 使用人类 数据训练], ,使用 3 个随机种子,每个种子进行 50 次策略评估。对于真实世界任务,我们报告使用人类数据训练,使用 1 个随机种子和 25 次评估。总体 而言,ACT 显著优于先前方法。
+打开杯子(真实) 穿魔术贴(真实) 准备胶带(真实) 穿鞋(真实)
+翻倒 抓取 打开盖子 Lift 抓取 插入 抓取 Cut 交接 Hang Lift 插入 支撑 固定
+BeT 12 0 0 24 0 0 8 0 0 0 12 0 0 0
+ACT(本文方法) 100 96 84 92 40 20 96 92 72 64 100 92 92 92
+表 II:其余 3 个真实世界任务的成功率(%)。我们仅与表现最佳的基线 BeT 进行比较。
+胶带分配器。尤其是从俯视图看,由于投影面积很小,定位 魔术贴扎带颇具挑战性。
+B. 数据收集
+对于所有 6 个真实世界任务,我们使用 ALOHA 遥操 作采集演示数据。根据任务复杂程度不同,人类操作员执 行每个回合需要 8–14 秒,在 50Hz 的控制频率下,这相 当于 400–700 个时间步。我们为每个任务记录 50 条演示, 但 Thread Velcro 除外,该任务有 100 条。因此,每个 任务的演示数据总量约为 10–20 分钟的数据,而由于重置 和遥操作员失误,实际耗时(挂钟时间)为 30–60 分钟。 对于两个仿真任务,我们采集两类演示:一类来自脚本化 策略,另一类来自人类演示。为了在仿真中进行遥操作, 我们使用 ALOHA 的“主机器人”来控制仿真机器人,操 作员在显示器上观看环境的实时渲染。在这两种情况下, 我们都记录了 50 条成功演示。
+我们强调,所有人类演示本质上都是随机的,即使所 有演示均由同一个人采集。以胶带段的空中手递手交接为 例:每次演示中交接的精确位置都不同。人类没有视觉或 触觉参考来在同一位置完成该操作。因此,为了成功完成 该任务,策略需要学习到,两个夹爪绝不能相互碰撞—— 在
+交接过程中,左夹爪还应始终移动到一个能够抓取胶带的 位置,而不是试图记住交接发生的精确位置,因为该位置 在不同演示中可能有所不同。
+C. 实验结果
+我们将 ACT 与四种先前的模仿学习方法进行比较。 BC‐ConvMLP 是最简单但使用最广泛的基线方法 [69, 26],, 它使用卷积网络处理当前图像观测,并将输出特征与关节 位置拼接以预测动作。BeT [49] 同样采用 Transformer 作为架构,但存在关键差异:(1)没有动 作分块:模型根据观测历史预测单个动作;(2)图像观 测由单独训练的冻结视觉编码器进行预处理。也就是说, 感知网络和控制网络并未联合优化。RT‐1 [7] 是另一种基 于 Transformer 的架构,它根据固定长度的过去观测历 史预测单个动作。BeT 和 RT‐1 都将动作空间离散化:输 出是离散分箱上的类别分布,不过在 BeT 的情况下,还 会从分箱中心添加一个连续偏移量。我们的方法 ACT 则 直接预测连续动作,这是因为精细操作需要高精度。最后, VINN [42] 是一种非参数方法,它假设在测试时可以访 问演示数据。给定一个新观测,它会检索具有最相似视觉 特征的 k 个观测,并使用
+
+
+weighted k-nearest-neighbors. The visual feature extractor is a pretrained ResNet finetuned on demonstration data with unsupervised learning. We carefully tune the hyperparameters of these four prior methods using cube transfer. Details of the hyperparameters are provided in Appendix D. As a detailed comparison with prior methods, we report the average success rate in Table I for two simulated and two real tasks. For simulated tasks, we average performance across 3 random seeds with 50 trials each. We report the success rate on both scripted data (left of separation bar) and human data (right of separation bar). For real-world tasks, we run one seed and evaluate with 25 trials. ACT achieves the highest success rate compared to all prior methods, outperforming the second best algorithm by a large margin on each task. For the two simulated tasks with scripted or human data, ACT outperforms the best previous method in success rate by 59%, 49%, 29%, and 20%. While previous methods are able to make progress in the first two subtasks, the final success rate remains low, below 30%. For the two real-world tasks Slide Ziploc and Slot Battery, ACT achieves 88% and 96% final success rates respectively, with other methods making no progress past the first stage. We attribute the poor performance of prior methods to compounding errors and non-Markovian behavior in the data: the behavior degrades significantly towards the end of an episode, and the robot can pause indefinitely for certain states. ACT mitigates both issues with action chunking. Our ablations in Subsection VI-A also shows that chunking can significantly improve these prior methods when incorporated. In addition, we notice a drop in performance for all methods when switching from scripted data to human data in simulated tasks: the stochasticity and multi-modality of human demonstrations make imitation learning a lot harder. We report the success rate of the 3 remaining real-world tasks in Table II. For these tasks, we only compare with BeT, which has the highest task success rate so far. Our method ACT reaches 84% success for Cup Open, 20% for Thread Velcro, 64% for Prep Tape and 92% for Put On Shoe, again outperforming BeT, which achieve zero final success on these challenging tasks. We observe relatively low success of ACT in Thread Velcro, where the success rate decreased by roughly half at every stage, from 92% success at the first stage to 20% final success. The failure modes we observe are 1) at stage 2, the right arm closes its gripper too early and fails to grasp the tail of the cable tie mid-air, and 2) in stage 3, the insertion is not precise enough and misses the loop. In both cases, it is hard to determine the exact position of the cable tie from image observations: the contrast is low between the black cable tie and the background, and the cable tie only occupies a small fraction of the image. We include examples of image observations in Appendix B.
+VI. ABLATIONS
+ACT employs action chunking and temporal ensembling to mitigate compounding errors and better handle non-Markovian demonstrations. It also trains the policy as a conditional VAE to model the noisy human demonstrations. In this section, we
+ablate each of these components, together with a user study that highlights the necessity of high-frequency control in ALOHA. We report results across a total of four settings: two simulated tasks with scripted or human demonstration.
+A. Action Chunking and Temporal Ensembling
+In Subsection V-C, we observed that ACT significantly outperforms previous methods that only predict single-step actions, with the hypothesis that action chunking is the key design choice. Since k dictates how long the sequence in each “chunk” is, we can analyze this hypothesis by varying k. k = 1 corresponds to no action chunking, and k = episode_length corresponds to fully open-loop control, where the robot outputs the entire episode’s action sequence based on the first observation. We disable temporal ensembling in these experiments to only measure the effect of chunking, and trained separate policies for each k. In Figure 8 (a), we plot the success rate averaged across 4 settings, corresponding to 2 simulated tasks with either human or scripted data, with the blue line representing ACT without the temporal ensemble. We observe that performance improves drastically from 1% at k = 1 to 44% at k = 100, then slightly tapers down with higher k. This illustrates that more chunking and a lower effective horizon generally improve performance. We attribute the slight dip at k = 200, 400 (i.e., close to open-loop control) to the lack of reactive behavior and the difficulty in modeling long action sequences. To further evaluate the effectiveness and generality of action chunking, we augment two baseline methods with action chunking. For BC-ConvMLP, we simply increase the output dimension to k ∗action_dim, and for VINN, we retrieve the next k actions. We visualize their performance in Figure 8 (a) with different k, showing trends consistent with ACT, where more action chunking improves performance. While ACT still outperforms both augmented baselines with sizable gains, these results suggest that action chunking is generally beneficial for imitation learning in these settings. We then ablate the temporal ensemble by comparing the highest success rate with or without it, again across the 4 aforementioned tasks and different k. We note that experiments with and without the temporal ensemble are separately tuned: hyperparameters that work best for no temporal ensemble may not be optimal with a temporal ensemble. In Figure 8 (b), we show that BC-ConvMLP benefits from temporal ensembling the most with a 4% gain, followed by a 3.3% gain for our method. We notice a performance drop for VINN, a non-parametric method. We hypothesize that a temporal ensemble mostly benefits parametric methods by smoothing out the modeling errors. In contrast, VINN retrieves ground-truth actions from the dataset and does not suffer from this issue.
+B. Training with CVAE
+We train ACT with CVAE objective to model human demonstrations, which can be noisy and contain multi-modal behavior. In this section, we compare with ACT without the CVAE objective, which simply predicts a sequence of actions given current observation, and trained with L1 loss. In Figure 8
+加权 k 最近邻。视觉特征提取器是在演示数据上通过无 监督学习微调的预训练 ResNet。我们利用立方体转移仔 细调节了这四种现有方法的超参数。超参数的详细信息见 附录 D。
+作为与先前方法的详细比较,我们在表 I 中报告了两 个仿真任务和两个真实任务的平均成功率。对于仿真任务, 我们在 3 个随机种子上平均性能,每个种子进行 50 次试 验。我们报告脚本数据(分隔线左侧)和人类数据(分隔 线右侧)上的成功率。对于真实世界任务,我们运行一个 随机种子并用 25 次试验进行评估。与所有先前方法相比, ACT 取得了最高成功率,并在每个任务上大幅优于第二 好的算法。对于使用脚本数据或人类数据的两个仿真任务, ACT 在成功率上分别比之前最佳方法高出 59%、49%、 29% 和 20%。尽管先前方法能够在前两个子任务上取得 进展,但最终成功率仍然很低,低于 30%。对于 Slide Ziploc 和 Slot Battery 这两个真实世界任务,ACT 分别 取得 88% 和 96% 的最终成功率,而其他方法在第一阶段 之后没有取得进展。我们将先前方法表现不佳归因于数据 中的累积误差和非马尔可夫行为:行为在回合接近结束时 显著退化,并且机器人在某些状态下可能无限期暂停。 ACT 通过动作分块缓解了这两个问题。我们在第 VI‐A 小 节中的消融实验还表明,将分块纳入后,可以显著提升这 些先前方法。此外,我们注意到在仿真任务中从脚本数据 切换到人类数据时,所有方法的性能都有所下降:人类演 示的随机性和多模态性使模仿学习困难得多。
+我们在表 II 中报告了其余 3 个真实世界任务的成功率。 对于这些任务,我们仅与 BeT 进行比较,BeT 是目前任务成 功率最高的方法。我们的方法 ACT 在打开杯子任务上达到 84% 的成功率,在穿魔术贴任务上达到 20%,在准备胶带任 务上达到 64%,在穿鞋任务上达到 92%,再次优于 BeT, 而 BeT 在这些具有挑战性的任务上最终成功率为零。我们观 察到 ACT 在穿魔术贴任务上的成功率相对较低,其成功率在 每个阶段大约减半,从第一阶段的 92% 成功率降至最终阶段 的 20% 成功率。我们观察到的失败模式有:1)在第 2 阶段, 右臂过早闭合夹爪,未能抓住半空中扎带的尾端;2)在第 3 阶段,插入不够精准,未能穿入环孔。在这两种情况下, 都很难根据图像观测确定扎带的准确位置:黑色扎带与背景 之间的对比度较低,而且扎带仅占图像的一小部分。我们在 附录 B 中提供了图像观测示例。
+VI. 消融实验
+ACT 采用动作分块和时间集成来缓解误差累积,并 更好地处理非马尔可夫演示。它还将策略训练为条件 VAE,以对带噪声的人类演示进行建模。在本节中,我们
+消融上述每个组件,并结合一项用户研究,强调 ALOHA 中 高频控制的必要性。我们报告了总共四种设置下的结果:两 个模拟任务(分别使用脚本化演示或人类演示)。
+A. 动作分块与时序集成
+在第 V‐C 小节中,我们观察到 ACT 显著优于先前只 预测单步动作的方法,并假设动作分块是关键设计选择。 由于 k 决定了每个“块”中序列的长度,我们可以通过 改变 k 来分析这一假设。 k = 1 对应于不进行动作分块, 而 k = episode_length 对应于完全开环控制,即机器人根 据第一次观测输出整个回合的动作序列。在这些实验中, 我们禁用了时序集成,以仅衡量分块的影响,并为每个 k 训练了单独的策略。在图 8(a) 中,我们绘制了在 4 种设 置上平均得到的成功率,这些设置对应于 2 个分别使用人 工数据或脚本化数据的模拟任务,其中蓝线表示不带时序 集成的 ACT。我们观察到,性能从 k = 1 处的 1% 大幅 提升到 k = 100 处的 44%,随后随着 k 增大而略有下降。 这表明,更多的分块以及更低的有效时域通常能提升性能。 我们将 k = 200,400 处(即接近开环控制)的轻微下降归 因于缺乏反应性行为以及难以对长动作序列建模。为了进 一步评估动作分块的有效性和通用性,我们用动作分块增 强了两类基线方法。对于 BC‐ConvMLP,我们仅将输出 维度增加到 k ∗action_dim;对于 VINN,我们检索接下 来的 k 个动作。我们在图 8(a) 中用不同的 k 可视化了 它们的性能,显示出与 ACT 一致的趋势,即更多的动作 分块会提升性能。尽管 ACT 仍以可观的优势优于两个增 强后的基线,但这些结果表明,在这些设置下,动作分块 通常有益于模仿学习。
+随后,我们通过比较使用与不使用时间集成时的最高 成功率来对其进行消融,同样是在前述 4 个任务以及不同 k上进行的。我们注意到,使用和不使用时间集的实验是 分别调参的:对不使用时间集成效果最好的超参数,在使 用时间集成时未必最优。在图 8(b) 中,我们展示出 BC‐ConvMLP 从时间集成中获益最多,提升了 4%,其 次是我们的方法,提升了 3.3%。我们注意到,非参数方 法 VINN 出现了性能下降。我们假设,时间集成主要通过 平滑建模误差来使参数化方法受益。相比之下,VINN 从 数据集中检索真实动作,因此不会受到这一问题的影响。
+B. 使用 CVAE 训练
+我们使用 CVAE 目标训练 ACT 来建模人类演示,这 些演示可能带有噪声并包含多模态行为。在本节中,我们 将其与不带 CVAE 目标的 ACT 进行比较;后者仅根据当 前观测预测动作序列,并使用 L1 损失进行训练。在图8中
+
+
+0
+12.5
+25
+37.5
+50
+1 10 100 200 400
+Ours BC-ConvMLP VINN
+fully-closed-loop fully-open-loop
+VINN 37 17
+0
+12.5
+25
+37.5
+50
+Ours BC-ConvMLP VINN
+no TE with TE
++3.3%
++4%
+-20%
+0
+15
+30
+45
+60
+Scripted Data Human Data
+With CVAE No CVAE
+-1%
+-33.3%
+5Hz 50Hz 5Hz 50Hz
+(a) (b) (c) (d)
+success (%)
+success (%)
+success (%)
+k
+thread zip tie unstack cups
+duration (sec)
+10
+20
+30
+40
+50
+60
+70
+5
+10
+15
+20
+25
+30
+35
+***
+Fig. 8: (a) We augment two baselines with action chunking, with different values of chunk size k on the x-axis, and success rate on the y-axis. Both methods significantly benefit from action chunking, suggesting that it is a generally useful technique. (b) Temporal Ensemble (TE) improves our method and BC-ConvMLP, while hurting VINN. (c) We compare with and without the CVAE training, showing that it is crucial when learning from human data. (d) We plot the distribution of task completion time in our user study, where we task participants to perform two tasks, at 5Hz or 50Hz teleoperation frequency. Lowering the frequency results in a 62% slowdown in completion time.
+(c), we visualize the success rate aggregated across 2 simulated tasks, and separately plot training with scripted data and with human data. We can see that when training on scripted data, the removal of CVAE objective makes almost no difference in performance, because dataset is fully deterministic. While for human data, there is a significant drop from 35.3% to 2%. This illustrates that the CVAE objective is crucial when learning from human demonstrations.
+C. Is High-Frequency Necessary?
+Lastly, we conduct a user study to illustrate the necessity of high-frequency teleoperation for fine manipulation. With the same hardware setup, we lower the frequency from 50Hz to 5Hz, a control frequency that is similar to recent works that use high-capacity deep networks for imitation learning [7, 70]. We pick two fine-grained tasks: threading a zip cable tie and un-stacking two plastic cups. Both require millimeterlevel precision and closed-loop visual feedback. We perform the study with 6 participants who have varying levels of experience with teleoperation, though none had used ALOHA before. The participants were recruited from among computer science graduate students, with 4 men and 2 women aged 22-25 The order of tasks and frequencies are randomized for each participant, and each participant was provided with a 2 minutes practice period before each trial. We recorded the time it took to perform the task for 3 trials, and visualize the data in Figure 8 (d). On average, it took 33s for participants to thread the zip tie at 5Hz, which is lowered to 20s at 50Hz. For separating plastic cups, increasing the control frequency lowered the task duration from 16s to 10s. Overall, our setup (i.e. 50Hz) allows the participants to perform highly dexterous and precise tasks in a short amount of time. However, reducing the frequency from 50Hz to 5Hz results in a 62% increase in teleoperation time. We then use “Repeated Measures Designs”, a statistical procedure, to formally verify that 50Hz teleoperation outperforms 5Hz with p-value <0.001. We include more details about the study in Appendix E.
+VII. LIMITATIONS AND CONCLUSION
+We present a low-cost system for fine manipulation, comprising a teleoperation system ALOHA and a novel imitation
+learning algorithm ACT. The synergy between these two parts allows us to learn fine manipulation skills directly in the realworld, such as opening a translucent condiment cup and slotting a battery with a 80-90% success rate and around 10 min of demonstrations. While the system is quite capable, there exist tasks that are beyond the capability of either the robots or the learning algorithm, such as buttoning up a dress shirt. We include a more detailed discussion about limitations in Appendix F. Overall, we hope that this low-cost open-source system represents an important step and accessible resource towards advancing fine-grained robotic manipulation.
+ACKNOWLEDGEMENT
+We thank members of the IRIS lab at Stanford for their support and feedback. We also thank Siddharth Karamcheti, Toki Migimatsu, Staven Cao, Huihan Liu, Mandi Zhao, Pete Florence and Corey Lynch for helpful discussions. Tony Zhao is supported by Stanford Robotics Fellowship sponsored by FANUC, in addition to Schmidt Futures and ONR Grant N00014-21-1-2685.
+REFERENCES
+[1] Viperx 300 robot arm 6dof. URL https://www. trossenrobotics.com/viperx-300-robot-arm-6dof.aspx. [2] Widowx 250 robot arm 6dof. URL https://www. trossenrobotics.com/widowx-250-robot-arm-6dof.aspx. [3] Highly dexterous manipulation system - capabilities - part 1, Nov 2014. URL https://www.youtube.com/watch?v= TearcKVj0iY. [4] Assembly performance metrics and test methods, Apr 2022. URL https://www. nist.gov/el/intelligent-systems-division-73500/ robotic-grasping-and-manipulation-assembly/assembly. [5]Teleoperated robots - shadow teleoperation system, Nov 2022. URL https://www.shadowrobot.com/teleoperation/. [6] Sridhar Pandian Arunachalam, Irmak Güzey, Soumith Chintala, and Lerrel Pinto. Holo-dex: Teaching dexterity with immersive mixed reality. arXiv preprint arXiv:2210.06463, 2022.
+[7] Anthony Brohan, Noah Brown, Justice Carbajal, Yevgen Chebotar, Joseph Dabis, Chelsea Finn, Keerthana
+0
+12.5
+25
+37.5
+50
+1 10 100 200 400
+Ours BC‐ConvMLP VINN
+全闭环 全开环
+VINN 37 17
+0
+12.5
+25
+37.5
+50
+Ours BC‐ConvMLP VINN
+无 TE 有 TE
++3.3%
++4%
+-20%
+0
+15
+30
+45
+60
+脚本数据 人类数据
+使用 CVAE 无 CVAE
+-1%
+‐33.3%
+5Hz 50Hz 5Hz 50Hz
+(a) (b) (c) (d)
+success (%)
+success (%)
+success (%)
+k
+穿扎带 拆分叠杯
+duration (sec)
+10
+20
+30
+40
+50
+60
+70
+5
+10
+15
+20
+25
+30
+35
+***
+图 8:(a) 我们使用动作分块增强两个基线方法,x 轴为分块大小 k 的不同取值,y 轴为成功率。两种方法都从动作分块中显著受 益,这表明它是一种普遍有用的技术。(b) 时间集成(Temporal Ensemble,TE)提升了我们的方法和 BC‐ConvMLP,却损害了 VINN。(c) 我们比较了使用和不使用 CVAE 训练的情况,表明在从人类数据中学习时它至关重要。(d) 我们绘制了用户研究中的任 务完成时间分布,在研究中我们要求参与者在 5Hz 或 50Hz 的遥操作频率下执行两项任务。降低频率会使完成时间延长 62%。
+(c),我们可视化了在两个模拟任务上汇总的成功率,并 分别绘制了使用脚本数据和使用人类数据进行训练的结果。 可以看到,在使用脚本数据训练时,移除 CVAE 目标对 性能几乎没有影响,因为数据集是完全确定性的。而对于 人类数据,成功率从 35.3% 显著下降到 2%。这表明,在 学习人类演示时,CVAE 目标至关重要。
+C. 高频是否必要?
+最后,我们开展了一项用户研究,以说明高频遥操作 对于精细操作的必要性。在相同硬件设置下,我们将频率 从 50Hz 降低到 5Hz,这一控制频率与近期使用高容量深 度网络进行模仿学习的工作相近[7, 70]。我们选择了两个 精细任务:将扎带穿过拉链式电缆扎带,以及分开叠放的 两个塑料杯。二者都需要毫米级精度和闭环视觉反馈。我 们招募了 6 名参与者开展这项研究,他们的遥操作经验水 平各不相同,但此前均未使用过 ALOHA。参与者从计算 机科学研究生中招募,包括 4 名男性和 2 名女性,年龄为 22 至 25 岁。每位参与者的任务顺序和频率顺序均随机化, 并且在每次试验前均提供 2 分钟练习时间。我们记录了完 成该任务在 3 次试验中所用的时间,并将数据可视化于图 8(d)。平均而言,参与者在 5Hz 下穿扎带用时 33 秒,而 在 50Hz 下缩短至 20 秒。对于分开塑料杯,提高控制频 率将任务时长从 16 秒降低到 10 秒。总体而言,我们的设 置(即 50Hz)使参与者能够在短时间内完成高度灵巧且 精确的任务。然而,将频率从 50Hz 降低到 5Hz 会导致 遥操作时间增加 62%。随后,我们使用“重复测量设计” 这一统计方法,正式验证 50Hz 遥操作优于 5Hz,p 值 <0. 001。我们在附录 E 中纳入了关于该研究的更多细节。
+VII. 局限性与结论
+我们提出了一种用于精细操作的低成本系统,包括遥操 作系统 ALOHA 以及一种新颖的模仿
+学习算法 ACT。这两部分之间的协同作用使我们能够直接 在现实世界中学习精细操作技能,例如打开半透明调料杯 和将电池插入槽中,并在约 10 分钟的演示下达到 80‐90% 的成功率。尽管该系统能力相当强,但仍存在超出机器人 或学习算法能力范围的任务,例如给正装衬衫扣纽扣。我 们在附录 F 中对局限性进行了更详细的讨论。总体而言, 我们希望这一低成本开源系统能够成为推动细粒度机器人 操作发展的重要一步和易于获取的资源。
+致谢 我们感谢斯坦福大学 IRIS 实验室成员的支持与反馈。我们 还感谢 Siddharth Karamcheti、Toki Migimatsu、Staven Cao、Huihan Liu、Mandi Zhao、Pete Florence 和 Corey Lynch 的有益讨论。Tony Zhao 获得由 FANUC 赞助的 Stanford Robotics Fellowship 支持,此外还获得 Schmidt Futures 和 ONR Grant N00014‐21‐1‐2685 的资助。
+参考文献 [1]Viperx 300 六自由度机械臂。URL https://www. trossenrobotics.com/viperx‐300‐robot‐arm‐6dof.aspx。[2] Widowx 250 六自由度机械臂。URL https://www. trossenrobotics.com/widowx‐250‐robot‐arm‐6dof.aspx。[3] 高灵巧度操作系统——能力——第1部分,2014年11月。URL https://www.youtube.com/watch?v=TearcKVj0iY。[4]装配性 能指标与测试方法,2022年4月。URL https://www. nist.gov/el/intelligent‐systems‐division‐73500/ robotic‐grasping‐and‐manipulation‐assembly/assembly。 [5] 遥操作机器人——Shadow 遥操作系统,2022年11月。URL https://www.shadowrobot.com/teleoperation/。[6] Sridhar Pandian Arunachalam、Irmak Güzey、Soumith Chintala 和 Lerrel Pinto。Holo‐dex:利用沉浸式混合现实教授 灵巧性。arXiv 预印本 arXiv:2210.06463,2022。[7] Anthony Brohan、Noah Brown、Justice Carbajal、Yevgen Chebotar、Joseph Dabis、Chelsea Finn、Keerthana
+
+
+Gopalakrishnan, Karol Hausman, Alexander Herzog, Jasmine Hsu, Julian Ibarz, Brian Ichter, Alex Irpan, Tomas Jackson, Sally Jesmonth, Nikhil J. Joshi, Ryan C. Julian, Dmitry Kalashnikov, Yuheng Kuang, Isabel Leal, KuangHuei Lee, Sergey Levine, Yao Lu, Utsav Malla, Deeksha Manjunath, Igor Mordatch, Ofir Nachum, Carolina Parada, Jodilyn Peralta, Emily Perez, Karl Pertsch, Jornell Quiambao, Kanishka Rao, Michael S. Ryoo, Grecia Salazar, Pannag R. Sanketi, Kevin Sayed, Jaspiar Singh, Sumedh Anand Sontakke, Austin Stone, Clayton Tan, Huong Tran, Vincent Vanhoucke, Steve Vega, Quan Ho Vuong, F. Xia, Ted Xiao, Peng Xu, Sichun Xu, Tianhe Yu, and Brianna Zitkovich. Rt-1: Robotics transformer for real-world control at scale. ArXiv, abs/2212.06817, 2022. [8] Nicolas Carion, Francisco Massa, Gabriel Synnaeve, Nicolas Usunier, Alexander Kirillov, and Sergey Zagoruyko. End-to-end object detection with transformers. ArXiv, abs/2005.12872, 2020. [9] Yuanpei Chen, Yaodong Yang, Tianhao Wu, Shengjie Wang, Xidong Feng, Jiechuan Jiang, Stephen McAleer, Hao Dong, Zongqing Lu, and Song-Chun Zhu. Towards human-level bimanual dexterous manipulation with reinforcement learning. ArXiv, abs/2206.08686, 2022. [10] Rohan Chitnis, Shubham Tulsiani, Saurabh Gupta, and Abhinav Kumar Gupta. Efficient bimanual manipulation using learned task schemas. 2020 IEEE International Conference on Robotics and Automation (ICRA), pages 1149–1155, 2019. [11] Sudeep Dasari and Abhinav Kumar Gupta. Transformers for one-shot visual imitation. In Conference on Robot Learning, 2020.
+[12] Pim de Haan, Dinesh Jayaraman, and Sergey Levine. Causal confusion in imitation learning. In Neural Information Processing Systems, 2019.
+[13] Jacob Devlin, Ming-Wei Chang, Kenton Lee, and Kristina Toutanova. Bert: Pre-training of deep bidirectional transformers for language understanding. ArXiv, abs/1810.04805, 2019. [14] Yan Duan, Marcin Andrychowicz, Bradly C. Stadie, Jonathan Ho, Jonas Schneider, Ilya Sutskever, P. Abbeel, and Wojciech Zaremba. One-shot imitation learning. ArXiv, abs/1703.07326, 2017. [15] Frederik Ebert, Yanlai Yang, Karl Schmeckpeper, Bernadette Bucher, Georgios Georgakis, Kostas Daniilidis, Chelsea Finn, and Sergey Levine. Bridge data: Boosting generalization of robotic skills with cross-domain datasets. ArXiv, abs/2109.13396, 2021. [16] Peter R. Florence, Lucas Manuelli, and Russ Tedrake. Selfsupervised correspondence in visuomotor policy learning. IEEE Robotics and Automation Letters, 5:492–499, 2019. [17] Peter R. Florence, Corey Lynch, Andy Zeng, Oscar Ramirez, Ayzaan Wahid, Laura Downs, Adrian S. Wong, Johnny Lee, Igor Mordatch, and Jonathan Tompson. Implicit behavioral cloning. ArXiv, abs/2109.00137, 2021. [18] Aditya Ganapathi, Priya Sundaresan, Brijen Thananjeyan,
+Ashwin Balakrishna, Daniel Seita, Jennifer Grannen, Minho Hwang, Ryan Hoque, Joseph Gonzalez, Nawid Jamali, Katsu Yamane, Soshi Iba, and Ken Goldberg. Learning dense visual correspondences in simulation to smooth and fold real fabrics. 2021 IEEE International Conference on Robotics and Automation (ICRA), pages 11515–11522, 2020. [19] Jennifer Grannen, Priya Sundaresan, Brijen Thananjeyan, Jeffrey Ichnowski, Ashwin Balakrishna, Minho Hwang, Vainavi Viswanath, Michael Laskey, Joseph Gonzalez, and Ken Goldberg. Untangling dense knots by learning task-relevant keypoints. In Conference on Robot Learning, 2020. [20] Huy Ha and Shuran Song. Flingbot: The unreasonable effectiveness of dynamic manipulation for cloth unfolding. ArXiv, abs/2105.03655, 2021. [21] Ankur Handa, Karl Van Wyk, Wei Yang, Jacky Liang, YuWei Chao, Qian Wan, Stan Birchfield, Nathan D. Ratliff, and Dieter Fox. Dexpilot: Vision-based teleoperation of dexterous robotic hand-arm system. 2020 IEEE International Conference on Robotics and Automation (ICRA), pages 9164–9170, 2019. [22] Kaiming He, X. Zhang, Shaoqing Ren, and Jian Sun. Deep residual learning for image recognition. 2016 IEEE Conference on Computer Vision and Pattern Recognition (CVPR), pages 770–778, 2015. [23] Irina Higgins, Loïc Matthey, Arka Pal, Christopher P. Burgess, Xavier Glorot, Matthew M. Botvinick, Shakir Mohamed, and Alexander Lerchner. beta-vae: Learning basic visual concepts with a constrained variational framework. In International Conference on Learning Representations, 2016.
+[24] Ryan Hoque, Ashwin Balakrishna, Ellen R. Novoseller, Albert Wilcox, Daniel S. Brown, and Ken Goldberg. Thriftydagger: Budget-aware novelty and risk gating for interactive imitation learning. In Conference on Robot Learning, 2021.
+[25] Stephen James, Michael Bloesch, and Andrew J. Davison. Task-embedded control networks for few-shot imitation learning. ArXiv, abs/1810.03237, 2018. [26] Eric Jang, Alex Irpan, Mohi Khansari, Daniel Kappler, Frederik Ebert, Corey Lynch, Sergey Levine, and Chelsea Finn. Bc-z: Zero-shot task generalization with robotic imitation learning. In Conference on Robot Learning, 2022. [27] R G Jenness and C D Wicker. Master–slave manipulators and remote maintenance at the oak ridge national laboratory, Jan 1975. URL https://www.osti.gov/biblio/4179544. [28] Edward Johns. Coarse-to-fine imitation learning: Robot manipulation from a single demonstration. 2021 IEEE International Conference on Robotics and Automation (ICRA), pages 4613–4619, 2021. [29] Liyiming Ke, Jingqiang Wang, Tapomayukh Bhattacharjee, Byron Boots, and Siddhartha Srinivasa. Grasping with chopsticks: Combating covariate shift in model-free imitation learning for fine manipulation. In International
+Gopalakrishnan、Karol Hausman、Alexander Herzog、Jasmine Hsu、Julian Ibarz、Brian Ichter、 Alex Irpan、Tomas Jackson、Sally Jesmonth、Nikhil J. Joshi、Ryan C. Julian、Dmitry Kalashnikov、Yuheng Kuang、Isabel Leal、Kuang‐Huei Lee、Sergey Levine、 Yao Lu、Utsav Malla、Deek‐sha Manjunath、Igor Mordatch、Ofir Nachum、Carolina Parada、Jodilyn Peralta、Emily Perez、Karl Pertsch、Jornell Quiambao、 Kanishka Rao、Michael S. Ryoo、Grecia Salazar、 Pannag R. Sanketi、Kevin Sayed、Jaspiar Singh、 Sumedh Anand Sontakke、Austin Stone、Clayton Tan、 Huong Tran、Vincent Vanhoucke、Steve Vega、Quan Ho Vuong、F. Xia、Ted Xiao、Peng Xu、Sichun Xu、 Tianhe Yu 和 Brianna Zitkovich。Rt‐1:用于大规模真实世 界控制的机器人 Transformer。ArXiv,abs/2212.06817, 2022。[8] Nicolas Carion、Francisco Massa、Gabriel Synnaeve、Nicolas Usunier、Alexander Kirillov 和 Sergey Zagoruyko。基于 Transformer 的端到端目标检测。 ArXiv,abs/2005.12872,2020。[9] Yuanpei Chen、 Yaodong Yang、Tianhao Wu、Shengjie Wang、Xidong Feng、Jiechuan Jiang、Stephen McAleer、Hao Dong、 Zongqing Lu 和 Song‐Chun Zhu。迈向基于强化学习的人类 水平双臂灵巧操作。ArXiv,abs/2206.08686,2022。[10] Rohan Chitnis、Shubham Tulsiani、Saurabh Gupta 和 Abhinav Kumar Gupta。利用学习到的任务模式进行高效双臂 操作。2020 IEEE 国际机器人与自动化会议(ICRA),第 1149–1155页,2019。[11] Sudeep Dasari 和 Abhinav Kumar Gupta。用于单次视觉模仿的 Transformer。载于机 器人学习会议,2020。[12] Pim de Haan、Dinesh Jayaraman 和 Sergey Levine。模仿学习中的因果混淆。载于 神经信息处理系统大会,2019。[13]Jacob Devlin、 Ming‐Wei Chang、Kenton Lee 和 Kristina Toutanova。 Bert:用于语言理解的深度双向 Transformer 预训练。 ArXiv,abs/1810.04805,2019。[14]Yan Duan、Marcin Andrychowicz、Bradly C. Stadie、Jonathan Ho、Jonas Schneider、Ilya Sutskever、P. Abbeel 和 Wojciech Zaremba。单次模仿学习。ArXiv,abs/1703.07326,2017。 [15]Frederik Ebert、Yanlai Yang、Karl Schmeckpeper、 Bernadette Bucher、Georgios Georgakis、Kostas Daniilidis、Chelsea Finn 和 Sergey Levine。Bridge 数据: 利用跨域数据集提升机器人技能的泛化能力。ArXiv, abs/2109.13396,2021。[16] Peter R. Florence、Lucas Manuelli 和 Russ Tedrake。视觉运动策略学习中的自监督对 应关系。IEEE 机器人与自动化快报,5:492–499,2019。[17] Peter R. Florence、Corey Lynch、Andy Zeng、Oscar Ramirez、Ayzaan Wahid、Laura Downs、Adrian S. Wong、Johnny Lee、Igor Mordatch 和 Jonathan Tompson。隐式行为克隆。ArXiv,abs/2109.00137,2021。 [18] Aditya Ganapathi、Priya Sundaresan、Brijen Thananjeyan,
+Ashwin Balakrishna、Daniel Seita、Jennifer Grannen、Minho Hwang、Ryan Hoque、Joseph Gonzalez、Nawid Jamali、Katsu Yamane、Soshi Iba 和 Ken Goldberg。在仿真中学习稠密视觉对应以抚平并折 叠真实织物。2021 IEEE 国际机器人与自动化会议(ICRA), 第 11515–11522 页,2020。[19] Jennifer Grannen、 Priya Sundaresan、Brijen Thananjeyan、Jeffrey Ichnowski、Ashwin Balakrishna、Minho Hwang、 Vainavi Viswanath、Michael Laskey、Joseph Gonzalez 和 Ken Goldberg。通过学习任务相关关键点解 开密集绳结。载于《机器人学习会议》,2020。[20] Huy Ha 和 Shuran Song。Flingbot:动态操作用于布料展开时 出人意料地有效。ArXiv,abs/2105.03655,2021。[21] Ankur Handa、Karl Van Wyk、Wei Yang、Jacky Liang、Yu‐ Wei Chao、Qian Wan、Stan Birchfield、 Nathan D. Ratliff 和 Dieter Fox。Dexpilot:基于视觉的 灵巧机械手‐臂系统遥操作。2020 IEEE 国际机器人与自动化 会议(ICRA),第 9164–9170 页,2019。[22] Kaiming He、X. Zhang、Shaoqing Ren 和 Jian Sun。用于图像识 别的深度残差学习。2016 IEEE 计算机视觉与模式识别会议 (CVPR),第 770–778 页,2015。[23] Irina Higgins、 Loïc Matthey、Arka Pal、Christopher P. Burgess、 Xavier Glorot、Matthew M. Botvinick、Shakir Mohamed 和 Alexander Lerchner。beta‐vae:学习具有 约束变分框架的基本视觉概念。载于《国际学习表征会议》, 2016。[24] Ryan Hoque、Ashwin Balakrishna、Ellen R. Novoseller、Albert Wilcox、Daniel S. Brown 和 Ken Goldberg。Thriftydagger:面向交互式模仿学习的预 算感知新颖性与风险门控。载于《机器人学习会议》, 2021。[25] Stephen James、Michael Bloesch 和 Andrew J. Davison。用于少样本模仿学习的任务嵌入式控 制网络。ArXiv,abs/1810.03237,2018。[26] Eric Jang、 Alex Irpan、Mohi Khansari、Daniel Kappler、 Frederik Ebert、Corey Lynch、Sergey Levine 和 Chelsea Finn。Bc‐z:基于机器人模仿学习的零样本任务泛 化。载于《机器人学习会议》,2022。[27] R G Jenness 和 C D Wicker。橡树岭国家实验室的主从机械手与远程维护, 1975 年 1 月。网址 https://www.osti.gov/biblio/4179544。[28] Edward Johns。由粗到精的模仿学习:基于单次演示的机器人操作。 2021 IEEE 国际机器人与自动化会议(ICRA),第 4613– 4619 页,2021。[29] Liyiming Ke、Jingqiang Wang、 Tapomayukh Bhattachar‐ jee、Byron Boots 和 Siddhartha Srinivasa。用筷子抓取:应对精细操作中无模 型模仿学习的协变量偏移
+. 载于国际
+
+
+Conference on Robotics and Automation (ICRA), 2021. [30] Michael Kelly, Chelsea Sidrane, K. Driggs-Campbell, and Mykel J. Kochenderfer. Hg-dagger: Interactive imitation learning with human experts. 2019 International Conference on Robotics and Automation (ICRA), pages 8077–8083, 2018. [31] Heecheol Kim, Yoshiyuki Ohmura, and Yasuo Kuniyoshi. Gaze-based dual resolution deep imitation learning for high-precision dexterous robot manipulation. IEEE Robotics and Automation Letters, 6:1630–1637, 2021.
+[32] Heecheol Kim, Yoshiyuki Ohmura, and Yasuo Kuniyoshi. Robot peels banana with goal-conditioned dual-action deep imitation learning. ArXiv, abs/2203.09749, 2022. [33] Diederik P. Kingma and Max Welling. Auto-encoding variational bayes. CoRR, abs/1312.6114, 2013. [34] Oliver Kroemer, Christian Daniel, Gerhard Neumann, Herke van Hoof, and Jan Peters. Towards learning hierarchical skills for multi-phase manipulation tasks. 2015 IEEE International Conference on Robotics and Automation (ICRA), pages 1503–1510, 2015. [35] Lucy Lai, Ann Z Huang, and Samuel J Gershman. Action chunking as policy compression, Sep 2022. URL psyarxiv. com/z8yrv. [36] Michael Laskey, Jonathan Lee, Roy Fox, Anca D. Dragan, and Ken Goldberg. Dart: Noise injection for robust imitation learning. In Conference on Robot Learning, 2017. [37] Alex X. Lee, Henry Lu, Abhishek Gupta, Sergey Levine, and P. Abbeel. Learning force-based manipulation of deformable objects from multiple demonstrations. 2015 IEEE International Conference on Robotics and Automation (ICRA), pages 177–184, 2015. [38] Weiwei Li. Optimal control for biological movement systems. 2006. [39] Ajay Mandlekar, Danfei Xu, J. Wong, Soroush Nasiriany, Chen Wang, Rohun Kulkarni, Li Fei-Fei, Silvio Savarese, Yuke Zhu, and Roberto Mart’in-Mart’in. What matters in learning from offline human demonstrations for robot manipulation. In Conference on Robot Learning, 2021. [40] Kunal Menda, K. Driggs-Campbell, and Mykel J. Kochenderfer. Ensembledagger: A bayesian approach to safe imitation learning. 2019 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS), pages 5041–5048, 2018. [41] Samuel Paradis, Minho Hwang, Brijen Thananjeyan, Jeffrey Ichnowski, Daniel Seita, Danyal Fer, Thomas Low, Joseph Gonzalez, and Ken Goldberg. Intermittent visual servoing: Efficiently learning policies robust to instrument changes for high-precision surgical manipulation. 2021 IEEE International Conference on Robotics and Automation (ICRA), pages 7166–7173, 2020. [42] Jyothish Pari, Nur Muhammad, Sridhar Pandian Arunachalam, and Lerrel Pinto. The surprising effectiveness of representation learning for visual imitation. arXiv preprint arXiv:2112.01511, 2021.
+[43] Peter Pastor, Heiko Hoffmann, Tamim Asfour, and Stefan
+Schaal. Learning and generalization of motor skills by learning from demonstration. 2009 IEEE International Conference on Robotics and Automation, pages 763–768, 2009. [44] Dean A. Pomerleau. Alvinn: An autonomous land vehicle in a neural network. In NIPS, 1988. [45] Yuzhe Qin, Hao Su, and Xiaolong Wang. From one hand to multiple hands: Imitation learning for dexterous manipulation from single-camera teleoperation. IEEE Robotics and Automation Letters, 7:10873–10881, 2022. [46] Rouhollah Rahmatizadeh, Pooya Abolghasemi, Ladislau Bölöni, and Sergey Levine. Vision-based multi-task manipulation for inexpensive robots using end-to-end learning from demonstration. 2018 IEEE International Conference on Robotics and Automation (ICRA), pages 3758–3765, 2017. [47] Stéphane Ross, Geoffrey J. Gordon, and J. Andrew Bagnell. A reduction of imitation learning and structured prediction to no-regret online learning. In International Conference on Artificial Intelligence and Statistics, 2010. [48] Seyed Sina Mirrazavi Salehian, Nadia Figueroa, and Aude Billard. A unified framework for coordinated multi-arm motion planning. The International Journal of Robotics Research, 37:1205 – 1232, 2018. [49] Nur Muhammad (Mahi) Shafiullah, Zichen Jeff Cui, Ariuntuya Altanzaya, and Lerrel Pinto. Behavior transformers: Cloning k modes with one stone. ArXiv, abs/2206.11251, 2022. [50] Kaushik Shivakumar, Vainavi Viswanath, Anrui Gu, Yahav Avigal, Justin Kerr, Jeffrey Ichnowski, Richard Cheng, Thomas Kollar, and Ken Goldberg. Sgtm 2.0: Autonomously untangling long cables using interactive perception. ArXiv, abs/2209.13706, 2022. [51] Mohit Shridhar, Lucas Manuelli, and Dieter Fox. Cliport: What and where pathways for robotic manipulation. ArXiv, abs/2109.12098, 2021. [52] Mohit Shridhar, Lucas Manuelli, and Dieter Fox. Perceiver-actor: A multi-task transformer for robotic manipulation. ArXiv, abs/2209.05451, 2022. [53] Aravind Sivakumar, Kenneth Shaw, and Deepak Pathak. Robotic telekinesis: Learning a robotic hand imitator by watching humans on youtube. RSS, 2022. [54] Christian Smith, Yiannis Karayiannidis, Lazaros Nalpantidis, Xavi Gratal, Peng Qi, Dimos V. Dimarogonas, and Danica Kragic. Dual arm manipulation - a survey. Robotics Auton. Syst., 60:1340–1353, 2012.
+[55] Kihyuk Sohn, Honglak Lee, and Xinchen Yan. Learning structured output representation using deep conditional generative models. In NIPS, 2015. [56] srcteam. Shadow teleoperation system plays jenga, Mar 2021. URL https://www.youtube.com/watch?v= 7K9brH27jvM. [57] srcteam. How researchers are using shadow robot’s technology, Jun 2022. URL https://www.youtube.com/ watch?v=p36fYIoTD8M. [58] srcteam. Shadow teleoperation system, Jun 2022. URL
+机器人与自动化会议(ICRA),2021年。[30] Michael Kelly、Chelsea Sidrane、K. Driggs‐Campbell 和 Mykel J. Kochenderfer。 Hg‐dagger:与人类专家的交互式模仿学习。2019年国际机 器人与自动化会议(ICRA),第8077–8083页,2018年。 [31] Heecheol Kim、Yoshiyuki Ohmura 和 Yasuo Kuniyoshi。面向高精度灵巧机器人操作的基于注视的双分 辨率深度模仿学习。IEEE 机器人与自动化快报,6:1630– 1637,2021年。[32] Heecheol Kim、Yoshiyuki Ohmura 和 Yasuo Kuniyoshi。基于目标条件双动作深度 模仿学习的机器人剥香蕉。ArXiv,abs/2203.09749, 2022年。[33] Diederik P. Kingma 和 Max Welling。自编 码变分贝叶斯。CoRR,abs/1312.6114,2013年。[34] Oliver Kroemer、Christian Daniel、Gerhard Neumann、Herke van Hoof 和 Jan Peters。面向多阶段 操作任务的分层技能学习。2015年 IEEE 国际机器人与自动 化会议(ICRA),第1503–1510页,2015年。[35] Lucy Lai、Ann Z Huang 和 Samuel J Gershman。作为策略压 缩的动作分块,2022年9月。网址:psyarxiv. com/z8yrv。 [36] Michael Laskey、Jonathan Lee、Roy Fox、Anca D. Dragan 和 Ken Goldberg。Dart:面向鲁棒模仿学习的 噪声注入。载于机器人学习会议,2017年。[37] Alex X. Lee、Henry Lu、Abhishek Gupta、Sergey Levine 和 P. Abbeel。从多次示范中学习基于力的可变形物体操作。 2015年 IEEE 国际机器人与自动化会议(ICRA),第177– 184页,2015年。[38] Weiwei Li。生物运动系统的最优控 制。2006年。[39] Ajay Mandlekar、Danfei Xu、J. Wong、Soroush Nasiriany、Chen Wang、Rohun Kulkarni、Li Fei‐Fei、Silvio Savarese、Yuke Zhu 和 Roberto Mart’in‐Mart’in。机器人操作中从离线人类示 范学习的关键因素。载于机器人学习会议,2021年。[40] Kunal Menda、K. Driggs‐Campbell 和 Mykel J. Kochen‐ derfer。Ensembledagger:一种安全模仿学习的 贝叶斯方法。2019年 IEEE/RSJ 国际智能机器人与系统会议 (IROS),第5041–5048页,2018年。[41]Samuel Paradis、Minho Hwang、Brijen Thananjeyan、 Jeffrey Ichnowski、Daniel Seita、Danyal Fer、 Thomas Low、Joseph Gonzalez 和 Ken Goldberg。间歇 视觉伺服:高效学习对器械变化具有鲁棒性的高精度手术操 作策略。2021年 IEEE 国际机器人与自动化会议(ICRA), 第7166–7173页,2020年。[42] Jyothish Pari、Nur Muhammad、Sridhar Pandian Arunacha‐ lam 和 Lerrel Pinto。表征学习在视觉模仿中的惊人有效性。 arXiv 预印本 arXiv:2112.01511,2021年。[43] Peter Pastor、Heiko Hoffmann、Tamim Asfour 和 Stefan
+Schaal。通过从示范中学习来学习和泛化运动技能。 2009 年 IEEE 国际机器人与自动化会议,第 763–768 页, 2009 年。[44] Dean A. Pomerleau。Alvinn:神经网络中 的自主陆地车辆。见 NIPS,1988 年。[45] Yuzhe Qin、 Hao Su 和 Xiaolong Wang。从单手到多手:基于单相机遥 操作的灵巧操作模仿学习。IEEE 机器人与自动化快报, 7:10873–10881,2022 年。[46] Rouhollah Rahmatizadeh、Pooya Abolghasemi、Ladislau Bölöni 和 Sergey Levine。面向低成本机器人的基于视觉的 多任务操作:使用端到端示范学习。2018 年 IEEE 国际机器 人与自动化会议(ICRA),第 3758–3765 页,2017 年。 [47]Stéphane Ross、Geoffrey J. Gordon 和 J. Andrew Bagnell。将模仿学习与结构化预测归约为无悔在线学习。 见国际人工智能与统计会议,2010 年。[48] Seyed Sina Mirrazavi Salehian、Nadia Figueroa 和 Aude Billard。 协调多臂运动规划的统一框架。国际机器人研究杂志, 37:1205–1232,2018 年。[49]Nur Muhammad (Mahi) Shafiullah、Zichen Jeff Cui、Ariuntuya Altanzaya 和 Lerrel Pinto。Behavior Transformers:一石克隆 k 个模 式。ArXiv,abs/2206.11251,2022 年。[50]Kaushik Shivakumar、Vainavi Viswanath、Anrui Gu、Yahav Avigal、Justin Kerr、Jeffrey Ichnowski、Richard Cheng、Thomas Kollar 和 Ken Goldberg。Sgtm 2.0: 使用交互感知自主解开长电缆。ArXiv,abs/2209.13706, 2022 年。[51] Mohit Shridhar、Lucas Manuelli 和 Dieter Fox。Cliport:用于机器人操作的 what 与 where 通路。ArXiv,abs/2109.12098,2021 年。[52] Mohit Shridhar、Lucas Manuelli 和 Dieter Fox。 Perceiver‐Actor:用于机器人操作的多任务 Transformer。ArXiv,abs/2209.05451,2022 年。[53] Aravind Sivakumar、Kenneth Shaw 和 Deepak Pathak。机器人远程操控:通过观看 YouTube 上的人类学 习机器人手模仿器。RSS,2022 年。[54]Christian Smith、 Yiannis Karayiannidis、Lazaros Nal‐ pantidis、Xavi Gratal、Peng Qi、Dimos V. Dimarogonas 和 Danica Kragic。双臂操作——综述。机器人与自主系统,60:1340– 1353,2012 年。[55] Kihyuk Sohn、Honglak Lee 和 Xinchen Yan。使用深度条件生成模型学习结构化输出表示。 见 NIPS,2015 年。[56]srcteam。Shadow 遥操作系统玩 Jenga,2021 年 3 月。URL https://www.youtube.com/watch?v=7K9brH27jvM。 [57]srcteam。研究人员如何使用 Shadow Robot 的技术, 2022 年 6 月。URL https://www.youtube.com/ watch?v=p36fYIoTD8M。[58] srcteam
+. Shadow 遥操作系统 , 2022年6月 . URL
+
+
+https://www.youtube.com/watch?v=cx8eznfDUJA. [59] Simon Stepputtis, Maryam Bandari, Stefan Schaal, and Heni Ben Amor. A system for imitation learning of contact-rich bimanual manipulation policies. 2022 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS), pages 11810–11817, 2022. [60] Priya Sundaresan, Jennifer Grannen, Brijen Thananjeyan, Ashwin Balakrishna, Jeffrey Ichnowski, Ellen R. Novoseller, Minho Hwang, Michael Laskey, Joseph Gonzalez, and Ken Goldberg. Untangling dense non-planar knots by learning manipulation features and recovery policies. ArXiv, abs/2107.08942, 2021. [61]Gokul Swamy, Sanjiban Choudhury, J. Andrew Bagnell, and Zhiwei Steven Wu. Causal imitation learning under temporally correlated noise. In International Conference on Machine Learning, 2022.
+[62] Naftali Tishby and Noga Zaslavsky. Deep learning and the information bottleneck principle. 2015 IEEE Information Theory Workshop (ITW), pages 1–5, 2015.
+[63] Emanuel Todorov, Tom Erez, and Yuval Tassa. Mujoco: A physics engine for model-based control. 2012 IEEE/RSJ International Conference on Intelligent Robots and Systems, pages 5026–5033, 2012. [64] Stephen Tu, Alexander Robey, Tingnan Zhang, and N. Matni. On the sample complexity of stability constrained imitation learning. In Conference on Learning for Dynamics & Control, 2021.
+[65] Ashish Vaswani, Noam M. Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Lukasz Kaiser, and Illia Polosukhin. Attention is all you need. ArXiv, abs/1706.03762, 2017. [66] Solomon Wiznitzer, Luke Schmitt, and Matt Trossen. interbotix_ros_manipulators. URL https://github.com/ Interbotix/interbotix_ros_manipulators. [67] Fan Xie, A. M. Masum Bulbul Chowdhury, M. Clara De Paolis Kaluza, Linfeng Zhao, Lawson L. S. Wong, and Rose Yu. Deep imitation learning for bimanual robotic manipulation. ArXiv, abs/2010.05134, 2020. [68] Andy Zeng, Peter R. Florence, Jonathan Tompson, Stefan Welker, Jonathan Chien, Maria Attarian, Travis Armstrong, Ivan Krasin, Dan Duong, Vikas Sindhwani, and Johnny Lee. Transporter networks: Rearranging the visual world for robotic manipulation. In Conference on Robot Learning, 2020.
+[69] Tianhao Zhang, Zoe McCarthy, Owen Jow, Dennis Lee, Ken Goldberg, and P. Abbeel. Deep imitation learning for complex manipulation tasks from virtual reality teleoperation. 2018 IEEE International Conference on Robotics and Automation (ICRA), pages 1–8, 2017.
+[70] Allan Zhou, Moo Jin Kim, Lirui Wang, Peter R. Florence, and Chelsea Finn. Nerf in the palm of your hand: Corrective augmentation for robotics via novel-view synthesis. ArXiv, abs/2301.08556, 2023. [71] Áron Horváth, Eszter Ferentzi, Kristóf Schwartz, Nina Jacobs, Pieter Meyns, and Ferenc Köteles. The measurement of proprioceptive accuracy: A systematic literature
+review. Journal of Sport and Health Science, 2022. ISSN 2095-2546. doi: https://doi.org/10.1016/j.jshs.2022.04. 001. URL https://www.sciencedirect.com/science/article/ pii/S2095254622000473.
+https://www.youtube.com/watch?v=cx8eznfDUJA. [59] Simon Stepputtis、Maryam Bandari、Stefan Schaal 和 Heni Ben Amor。一种面向接触丰富双臂操作策略的模仿学 习系统。2022 IEEE/RSJ 国际智能机器人与系统会议(IROS), 第11810–11817页,2022年。[60]Priya Sundaresan、 Jennifer Grannen、Brijen Thananjeyan、Ashwin Balakrishna、Jeffrey Ichnowski、Ellen R. Novoseller、 Minho Hwang、Michael Laskey、Joseph Gonzalez 和 Ken Goldberg。通过学习操作特征与恢复策略来解开密集非平 面绳结。ArXiv,abs/2107.08942,2021年。[61] Gokul Swamy、Sanjiban Choudhury、J. Andrew Bagnell 和 Zhiwei Steven Wu。时间相关噪声下的因果模仿学习。载于 《国际机器学习会议》,2022年。[62] Naftali Tishby 和 Noga Zaslavsky。深度学习与信息瓶颈原理。2015 IEEE 信息 论研讨会(ITW),第1–5页,2015年。[63] Emanuel Todorov、Tom Erez 和 Yuval Tassa。Mujoco:用于基于模 型控制的物理引擎。2012 IEEE/RSJ 国际智能机器人与系统会 议,第5026–5033页,2012年。[64]Stephen Tu、Alexander Robey、Tingnan Zhang 和 N. Matni。论稳定性约束模仿学 习的样本复杂度。载于《学习动力学与控制会议》,2021年。 [65] Ashish Vaswani、Noam M. Shazeer、Niki Parmar、 Jakob Uszkoreit、Llion Jones、Aidan N. Gomez、 Lukasz Kaiser 和 Illia Polosukhin。注意力就是你所需要的 一切。ArXiv,abs/1706.03762,2017年。[66] Solomon Wiznitzer、Luke Schmitt 和 Matt Trossen。interbotix_ ros_manipulators。网址 https://github.com/ Interbotix/interbotix_ros_manipulators.[67] Fan Xie、 A. M. Masum Bulbul Chowdhury、M. Clara De Paolis Kaluza、Linfeng Zhao、Lawson L. S. Wong 和 Rose Yu。 用于双臂机器人操作的深度模仿学习。ArXiv, abs/2010.05134,2020年。[68] Andy Zeng、Peter R. Florence、Jonathan Tompson、Stefan Welker、 Jonathan Chien、Maria Attarian、Travis Armstrong、 Ivan Krasin、Dan Duong、Vikas Sindhwani 和 Johnny Lee。Transporter 网络:为机器人操作重新排列视觉世界。载 于《机器人学习会议》,2020年。[69] Tianhao Zhang、Zoe McCarthy、Owen Jow、Dennis Lee、Ken Goldberg 和 P. Abbeel。基于虚拟现实遥操作的复杂操作任务深度模仿学习。 2018 IEEE 国际机器人与自动化会议(ICRA),第1–8页, 2017年。[70] Allan Zhou、Moo Jin Kim、Lirui Wang、 Peter R. Florence 和 Chelsea Finn。掌中的 NeRF:通过新 视角合成实现机器人校正增强。ArXiv,abs/2301.08556, 2023年。[71] Áron Horváth、Eszter Ferentzi、Kristóf Schwartz、Nina Jacobs、Pieter Meyns 和 Ferenc Köteles。本体感觉准确性的测量:一项系统性文献
+综述。Journal of Sportand Health Science,2022。ISSN 2095‐2546。doi: https://doi.org/10.1016/j.jshs.2022.04. 001。 URL https://www.sciencedirect.com/science/article/ pii/S2095254622000473。
+
+
+APPENDIX
+A. Comparing ALOHA with Prior Teleoperation Setups
+In Figure 9, we include more teleoperated tasks that ALOHA is capable of. We stress that all objects are taken directly from the real world without any modification, to demonstrate ALOHA’s generality in real life settings. ALOHA exploits the kinesthetic similarity between leader and follower robots by using joint-space mapping for teleoperation. A leader-follower design choice dates back to at least as far as 1953, when Central Research Laboratories built teleoperation systems for handling hazardous material [27]. More recently, companies like RE2 [3] also built highly dexterous teleoperation systems with joint-space mapping. ALOHA is similar to these previous systems, while benefiting significantly from recent advances of low-cost actuators and robot arms. It allows us to achieve similar levels of dexterity with much lower cost, and also without specialized hardware or expert assembly. Next, we compare the cost of ALOHA to recent teleoperation systems. DexPilot [21] controls a dexterous hand using image streams of a human hand. It has 4 calibrated Intel Realsense to capture the point cloud of a human hand, and retarget the pose to an Allegro hand. The Allegro hand is then mounted to a KUKA LBR iiwa7 R800. DexPilot allows for impressive tasks such as extracting money from a wallet, opening a penut jar, and insertion tasks in NIST board #1. We estimate the system cost to be around $100k with one arm+hand. More recent works such as Robotic Telekinesis [53, 6, 45] seek to reduce the cost of DexPilot by using a single RGB camera to detect hand pose, and retarget using learning techniques. While sensing cost is greatly reduced, the cost for robot hand and arm remains high: a dexterous hand has more degrees of freedom and is naturally pricier. Moving the hand around would also require an industrial arm with at least 2kg payload, increasing the price further. We estimate the cost of these systems to be around $18k with one arm+hand. Lastly, the Shadow Teleoperation System is a bimanual system for teleoperating two dexterous hands. Both hands are mounted to a UR10 robot, and the hand pose is obtained by either a tracking glove or a haptic glove. This system is the most capable among all aforementioned works, benefitted from its bimanual design. However, it also costs the most, at at least $400k. ALOHA, on the other hand, is a bimanual setup that costs $18k ($20k after adding optional add-ons such as cameras). Reducing dexterous hands to parallel jaw grippers allows us to use light-weight and low-cost robots, which can be more nimble and require less service. Finally, we compare the capabilities of ALOHA with previous systems. We choose the most capable system as reference: the Shadow Teleoperation System [5], which costs more than 10x of ALOHA. Specifically, we found three demonstration videos [56, 57, 58] that contain 15 example use cases of the Shadow Teleoperation System, and seek to recreate them using ALOHA. The tasks include playing “beer pong”, “jenga,” and a rubik’s cube, using a dustpan and brush, twisting open a water bottle, pouring liquid out, untying velcro cable tie, picking up an egg and a light bulb, inserting and unplugging USB, RJ45, using a
+pipette, writing, twisting open an aluminum case, and in-hand rotation of Baoding balls. We are able to recreate 14 out of the 15 tasks with similar objects and comparable amount of time. We cannot recreate the Baoding ball in-hand rotation task, as our setup does not have a hand.
+B. Example Image Observations
+We include example image observations taken during policy execution time in Figure 10, for each of the 6 real tasks. From left to right, the 4 images are from top camera, front camera, left wrist, and right wrist respectively. The top and front cameras are static, while the wrist cameras move with the robots and give detailed views of the gripper. We also rotate the front camera by 90 degrees to capture more vertical space. For all cameras, the focal length is fixed with auto-exposure on to adjust for changing lighting conditions. All cameras steam at 480 × 640 and 30fps.
+C. Detailed Architecture Diagram
+We include a more detailed architecture diagram in Figure 11. At training time, we first sample tuples of RGB images and joint positions, together with the corresponding action sequence as prediction target (Step 1: sample data). We then infer style variable z using CVAE encoder shown in yellow (Step 2: infer z). The input to the encoder are 1) the [CLS] token, which consists of learned weights that are randomly initialized, 2) embedded joint positions, which are joint positions projected to the embedding dimension using a linear layer, 3) embedded action sequence, which is the action sequence projected to the embedding dimension using another linear layer. These inputs form a sequence of (k + 2) × embedding_dimension, and is processed with the transformer encoder. We only take the first output, which corresponds to the [CLS] token, and use another linear network to predict the mean and variance of z’s distribution, parameterizing it as a diagonal Gaussian. A sample of z is obtained using reparameterization, a standard way to allow back-propagating through the sampling process so the encoder and decoder can be jointly optimized [33]. Next, we try to obtain the predicted action from CVAE decoder i.e. the policy (Step 3: predict action sequence). For each of the image observations, it is first processed by a ResNet18 to obtain a feature map, and then flattened to get a sequence of features. These features are projected to the embedding dimension with a linear layer, and we add a 2D sinusoidal position embedding to perserve the spatial information. The feature sequence from each camera is then concatenated to be used as input to the transformer encoder. Two additional inputs are joint positions and z, which are also projected to the embedding dimension with two linear layers respectively. The output of the transformer encoder are then used as both “keys” and “values” in cross attention layers of the transformer decoder, which predicts action sequence given encoder output. The “queries” are fixed sinusoidal embeddings for the first layer. At test time, the CVAE encoder (shown in yellow) is discarded and the CVAE decoder is used as the policy. The
+附录
+A. 比较 ALOHA 与先前的遥操作设置
+在图 9 中,我们加入了更多 ALOHA 能够完成的遥操 作任务。我们强调,所有物体均直接取自真实世界,未作 任何修改,以展示 ALOHA 在真实生活场景中的通用性。
+ALOHA 利用主机器人与从机器人之间的动觉相似性, 通过关节空间映射进行遥操作。主从式设计选择至少可以追 溯到 1953 年,当时 Central Research Laboratories 构建 了用于处理危险材料的遥操作系统 [27]。近期,像 RE2 [3] 这样的公司也构建了采用关节空间映射的高灵巧度遥操作系 统。ALOHA 与这些先前系统类似,同时显著受益于低成本 执行器和机械臂的最新进展。它使我们能够以低得多的成本 达到相近的灵巧度,而且无需专用硬件或专家组装。
+接下来,我们将 ALOHA 的成本与近期遥操作系统进行 比较。DexPilot [21] 使用人手图像流来控制一只灵巧手。 它配有 4 台经过标定的 Intel Realsense 相机,用于捕获人 手的点云,并将位姿重定向到 Allegro 手。随后,Allegro 手安装在 KUKA LBR iiwa7 R800 上。DexPilot 可完成一些 令人印象深刻的任务,例如从钱包中取钱、打开花生罐,以 及在 NIST board #1 中执行插入任务。我们估计该系统若包 含一条机械臂+灵巧手,成本约为 $100k。较新的工作如 Robotic Telekinesis [53, 6, 45] 试图通过使用单个 RGB 相 机检测手部位姿,并利用学习技术进行重定向,以降低 DexPilot 的成本。虽然传感成本大幅降低,但机械手和机械 臂的成本仍然很高:灵巧手具有更多自由度,自然也更昂贵。 移动手部还需要至少 2kg 有效载荷的工业机械臂,这会进一 步增加价格。我们估计这些系统若包含一条机械臂+灵巧手, 成本约为 $18k。最后,Shadow Teleoperation System 是 一个用于遥操作两只灵巧手的双臂系统。两只手都安装在 UR10 机器人上,手部位姿可通过跟踪手套或触觉手套获得。 该系统受益于其双臂设计,是上述所有工作中能力最强的。 然而,它的成本也最高,至少为 $400k。另一方面, ALOHA 是一个双臂设置,成本为 $18k(在添加相机等可选 附加组件后为 $20k)。将灵巧手简化为平行夹爪,使我们能 够使用轻量、低成本的机器人,这类机器人可以更灵活,并 且所需维护更少。
+最后,我们比较了 ALOHA 与先前系统的能力。我们 选择能力最强的系统作为参考:Shadow 遥操作系统 [5], , 其成本超过 ALOHA 的 10 倍。具体来说,我们找到了三 个演示视频[56, 57, 58] ,其中包含 Shadow 遥操作系统 的 15 个示例用例,并尝试用 ALOHA 复现它们。这些任 务包括玩“啤酒乒乓”、“层层叠”和魔方、使用簸箕和 刷子、拧开水瓶、倒出液体、解开魔术贴扎带、拿起鸡蛋 和灯泡、插入和拔出 USB、RJ45,使用一个
+移液管、写字、拧开铝盒,以及在手中旋转保定球。我们 能够用相似的物体并在相当的时间内复现 15 个任务中的 14 个。我们无法复现保定球在手中旋转的任务,因为我们 的装置没有手。
+B. 示例图像观测
+我们在图 10 中包含了策略执行期间针对 6 个真实任 务分别采集的示例图像观测。从左到右,这 4 幅图像分别 来自顶部相机、前置相机、左腕和右腕。顶部相机和前置 相机是固定的,而腕部相机随机器人移动,并提供夹爪的 详细视图。我们还将前置相机旋转 90 度,以捕捉更多垂 直空间。对于所有相机,焦距固定,并开启自动曝光以适 应不断变化的光照条件。所有摄像头均以480 × 640 和 30fps 进行流式传输。
+C. 详细架构图
+我们在图 11 中包含了更详细的架构图。在训练时, 我们首先采样 RGB 图像和关节位置的元组,以及对应的 动作序列作为预测目标(步骤 1:采样数据)。然后,我 们使用以黄色显示的 CVAE 编码器推断风格变量 z (步 骤 2:推断 z)。编码器的输入包括:1) [CLS] token, 它由随机初始化的可学习权重组成;2)嵌入后的关节位 置,即使用一个线性层将关节位置投影到嵌入维度;3) 嵌入后的动作序列,即使用另一个线性层将动作序列投影 到嵌入维度。这些输入构成一个 (k + 2)
+× embedding_dimension 序列,并使用 Transformer 编
+码器进行处理。我们只取第一个输出,它对应于 [CLS] token,并使用另一个线性网络预测 z 的分布的均值和方 差,将其参数化为对角高斯分布。 z 的样本通过重参数 化获得;重参数化是一种标准方法,可允许通过采样过程 进行反向传播,从而使编码器和解码器能够联合优化 [33]。
+接下来,我们尝试从 CVAE 解码器中获得预测动作, 即策略(步骤 3:预测动作序列)。对于每个图像观测, 首先由 ResNet18 处理以得到特征图,然后将其展平以获 得特征序列。这些特征通过线性层投影到嵌入维度,并且 我们加入二维正弦位置嵌入以保留空间信息。随后,将来 自每个相机的特征序列拼接起来,作为 Transformer 编 码器的输入。另外两个输入是关节位置和 z,它们也分别 通过两个线性层投影到嵌入维度。然后,Transformer 编码器的输出在 Transformer 解码器的交叉注意力层中 同时用作“键”和“值”,该解码器根据编码器输出预测 动作序列。第一层的“查询”是固定正弦嵌入。
+在测试时,CVAE 编码器(以黄色显示)会被丢弃,而 CVAE 解码器被用作策略。这些
+
+
+Fig. 9: Teleoperation task examples with ALOHA. We include videos on the project website.
+incoming observations (images and joints) are fed into the model in the same way as during training. The only difference is in z, which represents the “style” of the action sequence we want to elicit from the policy. We simply set z to a zero vector, which is the mean of the unit Gaussian prior used during training. Thus given an observation, the output of the policy is always deterministic, benefiting policy evaluation.
+D. Experiment Details and Hyperparameters
+We carefully tune the baselines and include the hyperparameters used in Table III, IV, V, VI, VII. For BeT, we found that increasing history length from 10 (as in original paper) to 100 greatly improves the performance. Large hidden dimension also generally helps. For VINN, the k used when retrieving nearest neighbor is adaptively chosen with the lowest validation loss, same as the original paper. We also found that using joint position differences in addition to visual feature similarity improves performance when there is no action chunking, in which case we have state weight = 10 when retrieving actions. However, we found this to hurt performance with action chunking and thus set state weight to 0 for action chunking experiments.
+E. User Study Details
+We conduct the user study with 6 participants, recruited from computer science graduate students, with 4 men and 2 women aged 22-25. 3 of the participants had experience
+teleoperating robots with a VR controller, and the other 3 has no prior experience teleoperating. None of the participants used ALOHA before. To implement the 5Hz version of ALOHA, we read from the leader robot at 5Hz, interpolate in the joint space, and send the interpolated positions to the robot at 50Hz. We choose tasks that emphasizes high-precision and close-loop visual feedback. We include images of the objects used in Figure 12. For threading zip cable tie, the hole measures 4mm x 1.5mm, and the cable tie measures 0.8mm x 3.5mm with a pointy tip. It is initially lying flat on the table, and the operator needs to pick it up with one gripper, grasp the other end midair, then coordinate both hands to insert one end of the cable tie into the hole on the other end. For unstacking cup, we use two single-use plastic cups that has 2.5mm clearance between them when stacked. The teleoperator need to grasp the edge of upper cup, then either shake to separate or use the help from the other gripper. During the user study, we randomize the order in which operators attempt each task, and whether they use 50Hz or 5Hz controller first. We also randomize the initial position of the object randomly around the table center. For each setting, the operator has 2 minutes to adapt, followed by 3 consecutive attempts of the task with duration recorded.
+F. Limitations
+We now discuss limitations of the ALOHA hardware and the policy learning with ACT.
+图 9:使用 ALOHA 的遥操作任务示例。我们在项目网站上提供了视频。
+传入的观测(图像和关节)会以与训练时相同的方式输入 模型。唯一的不同在于 z,它表示我们希望从策略中引出 的动作序列的“风格”。我们只需将 z 设为零向量,即 训练时所使用的单位高斯先验的均值。因此,给定一个观 测,策略的输出始终是确定性的,这有利于策略评估。
+D. 实验细节与超参数
+我们仔细调校了基线方法,并在表 III、IV、V、VI、 VII 中列出了所使用的超参数。对于 BeT,我们发现将历 史长度从 10(如原论文中所示)增加到 100 可以显著提 升性能。较大的隐藏维度通常也有帮助。对于 VINN,检 索最近邻时使用的 k 会以最低验证损失为准自适应选择, 与原论文相同。我们还发现,在没有动作分块时,除视觉 特征相似性之外再加入关节位置差异可以提升性能;此时 我们在检索动作时使用状态权重 = 10 。然而,我们发现 这在采用动作分块时会损害性能,因此对于动作分块实验 将状态权重设为 0。
+E. 用户研究详情
+我们开展了一项用户研究,共有 6 名参与者,均招募自计 算机科学专业研究生,其中 4 名男性、2 名女性,年龄为 22– 25 岁。其中 3 名参与者有过
+使用 VR 控制器遥操作机器人的经验,另外 3 名此前没 有遥操作经验。所有参与者此前均未使用过 ALOHA。为实 现 5Hz 版本的 ALOHA,我们以 5Hz 从主机器人读取数据, 在关节空间中进行插值,并以 50Hz 将插值后的位置发送给 机器人。我们选择了强调高精度和闭环视觉反馈的任务。图 12 中包含了所用物体的图像。对于穿扎带任务,孔洞尺寸为 4mm x 1.5mm,扎带尺寸为 0.8mm x 3.5mm,且端部带 有尖头。扎带最初平放在桌面上,操作员需要用一个夹爪将 其拾起,在空中夹住另一端,然后协调双手将扎带的一端插 入另一端的孔中。对于分离叠套杯子任务,我们使用两个一 次性塑料杯,叠套时两者之间有 2.5mm 的间隙。遥操作员 需要抓住上方杯子的边缘,然后要么晃动使其分离,要么借 助另一个夹爪的帮助。在用户研究期间,我们会随机化操作 员尝试各个任务的顺序,以及他们先使用 50Hz 还是 5Hz 控 制器。我们还会将物体的初始位置随机设置在桌面中心附近。 对于每种设置,操作员有 2 分钟时间适应,随后连续尝试该 任务 3 次,并记录持续时间。
+F. 局限性
+我们现在讨论 ALOHA 硬件的局限性,以及使用 ACT 进行策略学习时的局限性。
+
+
+Fig. 10: Image observation examples for 5 real-world tasks. The 4 columns are [top camera, front camera, left wrist camera, right wrist camera] respectively. We rotate the front camera by 90 degree to capture more vertical space.
+Hardware Limitations. On the hardware front, ALOHA struggles with tasks that require multiple fingers from both hands, for example opening child-proof pill bottles with a push tab. To open the bottle, one hand needs to hold the bottle and pushes down on the push tab, with the other hand twisting the lid open. ALOHA also struggles with tasks that require high amount of forces, for example lifting heavy objects, twisting open a sealed bottle of water, or opening markers caps that are tightly pressed together. This is because the low-cost motors cannot generate enough torque to support these manipulations. Tasks that requires finger nails are also difficult for ALOHA, even though we design the grippers to be thin on the edge. For example, we are not able to lift the edge of packing tape when it is taped onto itself, or opening aluminum soda cans.
+Policy Learning Limitations. On the software front, we report all 2 tasks that we attempted where ACT failed to learn the behavior. The first one is unwrapping candies. The steps involves picking up the candy from the table, pull on both ends of it, and pry open the wrapper to expose the candy. We collected 50 demonstrations to train the ACT policy. In our preliminary evaluation with 10 trials, the policy picks up the candy 10/10, pulls on both ends 8/10, while unwraps the candy 0/10. We attribute the failure to the difficulty of perception and lack of data. Specifically, after pulling the candy on both sides,
+the seam for prying open the candy wrapper could appear anywhere around the candy. During demonstration collection, it is difficult even for human to discern. The operator needs to judge by looking at the graphics printed on the wrapper and find the discontinuity. We constantly observe the policy trying to peel at places where the seam does not exist. To better track the progress, we attempted another evaluation where we give 10 trials for each candy, and repeat this for 5 candies. For this protocol, our policy successfully unwraps 3/5 candies. Another task that ACT struggles with is opening a small ziploc bag laying flat on the table. The right gripper needs to first pick it up, adjust it so that the left gripper can grasp firmly on the pulling region, followed by the right hand grasping the other side of the pulling region, and pull it open. Our policy trained with 50 demonstrations can consistently pick up the bag, while having difficulties performing the following 3 mid-air manipulation steps. We hypothesize that the bag is hard to perceive, and in addition, small differences in the pick up position can affect how the bag deforms, and result in large differences in where the pulling region ends up. We believe that pretraining, more data, and better perception are promising directions to tackle these extremely difficult tasks.
+图 10:图像观测示例 s 用于 5 个真实世界任务。4 列分别是 [顶部相机、前置相机、左腕相机、右腕 t 相机] 分别。我们将 fr ont 相机旋转 90 度,以捕获更多垂直空间。
+硬件局限性。在硬件方面,ALOHA 难以完成需要双手多 根手指协同的任务,例如打开带有按压片的儿童安全药瓶。 要打开这种瓶子,一只手需要握住瓶身并向下按压按压片, 另一只手则拧开瓶盖。ALOHA 也难以完成需要较大力量 的任务,例如提起重物、拧开密封的瓶装水,或打开紧密 压合在一起的马克笔笔帽。这是因为低成本电机无法产生 足够的扭矩来支持这些操作。需要借助指甲的任务对 ALOHA 来说也很困难,尽管我们将夹爪边缘设计得很薄。 例如,当包装胶带粘在自身上时,我们无法掀起其边缘, 也无法打开铝制汽水罐。
+策略学习局限性。在软件方面,我们报告了我们尝试过但 ACT 未能学会该行为的所有 2 项任务。第一项是拆糖果 包装。步骤包括从桌上拿起糖果、拉扯糖果两端,并撬开 包装纸以露出糖果。我们采集了 50 次演示来训练 ACT 策 略。在初步评估的 10 次试验中,策略有 10/10 次拿起糖 果,8/10 次拉扯两端,而拆开糖果包装为 0/10。我们将 失败归因于感知难度和数据不足。具体而言,在将糖果两 端拉开后,
+用于撬开糖果包装的接缝可能出现在糖果周围的任何位置。 在演示采集过程中,即使对人类来说也很难辨认。操作员 需要通过查看包装纸上印刷的图案来判断,并找到不连续 处。我们经常观察到策略试图剥开不存在接缝的位置。为 了更好地跟踪进度,我们尝试了另一种评估:每种糖果进 行 10 次试验,并对 5 种糖果重复此过程。在该协议下, 我们的策略成功拆开了 3/5 颗糖果的包装。
+ACT 难以完成的另一项任务是打开一个平放在桌上 的小号密封袋。右夹爪需要先将其拿起,调整它,使左夹 爪能够牢牢抓住拉开区域,然后由右手抓住拉开区域的另 一侧,并将其拉开。我们使用 50 次演示训练的策略能够 稳定地拿起袋子,但在执行后续 3 个空中操作步骤时仍有 困难。我们推测袋子难以感知,此外,拿起位置的微小差 异会影响袋子的变形方式,并导致拉开区域最终位置出现 很大差异。我们认为,预训练、更多数据和更好的感知是 解决这些极其困难任务的有希望方向。
+
+
+transformer encoder
+4x self-attention blocks
+......
+transformer decoder
+7x cross-attention blocks
+joints
+cam 1 cam 4 position embeddings (fixed)
+predicted action sequence
+1
+2
+3
+4
+...
+transformer encoder
+4x self-attention blocks
+...
+embedded action sequence
+embedded joints
+[CLS]
+...
+...
+.........
+Demo Dataset
+...
+action sequence (k x 14)
+sample
+4 RGB images 4x (480x640x3)
+joints (14)
+,
+batch size
+Training
+Step 1: sample data
+Step 2: infer z
+Step 3: predict action sequence
+...
+action sequence (k x 14)
+joints (14)
+linear layer 1 14 -> 512
+...
+embedded action sequence (k x 512)
++
+Sinusoidal Position Embedding
+linear layer 2 14 -> 512
+embedded joints (512)
+[CLS]
+(512)
+Weight matrix (512)
+(512)
+(512)
+(k x 512)
+15x20x728
+300x728
+300x512
+linear layer 5 728 -> 512
+flatten
++ Sinusoidal
+PosEmb
+linear layer 4 512 -> 64
+z_mean (32)
+z_std (32) sample with
+reparametrization
+linear layer 6 14 -> 512
+linear layer 7 32 -> 512
+Testing
+transformer encoder
+4x self-attention blocks
+......
+transformer decoder
+7x cross-attention blocks
+joints
+cam 1 cam 4 position embeddings (fixed)
+predicted action sequence
+1
+2
+3
+4
+...
+...
+...
+.........
+15x20x728
+300x728
+300x512
+linear layer 5 728 -> 512
+flatten
++ Sinusoidal
+PosEmb
+linear layer 6 14 -> 512
+linear layer 7 32 -> 512
+joints
+incoming observations
+ResNet18 +Sinusoidal PosEmb
+ResNet18 +Sinusoidal PosEmb
+Fig. 11: Detail architecture of Action Chunking with Transformers (ACT).
+Transformer
+编码器
+4 个自注意力模块
+⋯⋯
+Transformer
+解码器
+7 个交叉注意力块
+关节
+摄像头 1
+摄像头 4 位置嵌入(固定)
+预测动作序列 1
+2
+3
+4
+...
+Transformer
+编码器
+4×自注意力模块
+...
+嵌入的动作序列已嵌入 关节
+[CLS]
+...
+...
+.........
+Demo 数据集
+...
+动作 (序k x列14)
+样本
+4 张 RGB 图像 4× (480×640×3)
+关(14节)
+,
+批量大小
+训练
+步骤 1:采样数据
+步骤 2:推断 z
+步骤 3:预测动作序列
+...
+动作序(k列× 14)
+关(14节)
+线性层 1 14 ‐> 512
+...
+嵌入后的动作序列
+(k x 512)
++
+正弦式
+位置嵌入 g
+线性层 2 14 ‐> 512
+嵌入式(51 关2)节
+[CLS] (512)
+权重矩阵
+(512)
+(512) (512)
+(k x 512)
+15x20x728
+300x728
+300x512
+线性层 5
+728 ‐> 512
+展平
++ 正弦
+位置嵌入
+线性层 4 512 ‐> 64
+z_mean (32)
+z_std (32) 使用⋯⋯采样 重参数化
+线性层 6
+14 ‐> 512
+线性层 7
+32 ‐> 512
+测试
+Transformer
+编码器
+4 个自注意力块
+... ...
+Transformer
+解码器
+7 个交叉注意力块
+关节
+相机 1 摄像头 4 位置嵌入(固定)
+预测动作序列 1
+2
+3
+4
+...
+...
+...
+.........
+15x20x728
+300x728
+300x512
+线性层 5
+728 ‐> 512
+展平
++ 正弦式
+位置嵌入
+线性层 6
+14 ‐> 512 线性层 7
+32 ‐> 512
+关节
+传入 观测
+ResNet18 +正弦位置嵌入
+ResNet18 +正弦位置嵌入
+图 11:基于 Transformer 的动作分块(ACT)的详细架构。
+
+
+Fig. 12: The cable tie and cups for user study.
+learning rate 1e-5 batch size 8 # encoder layers 4 # decoder layers 7 feedforward dimension 3200 hidden dimension 512 # heads 8 chunk size 100 beta 10 dropout 0.1
+TABLE III: Hyperparameters of ACT.
+learning rate 3e-4 batch size 128 epochs 100 momentum 0.9 weight decay 1.5e-6
+TABLE IV: Hyperparameters of BYOL, the feature extractor for VINN and BeT.
+learning rate 1e-4 batch size 64 # layers 6 # heads 6 hidden dimension 768 history length 100 weight decay 0.1 offset loss scale 1000 focal loss gamma 2 dropout 0.1 discretizer #bins 64
+TABLE V: Hyperparameters of BeT.
+k (nearest neighbour) adaptive state weight 0 or 10
+TABLE VI: Hyperparameters of VINN.
+learning rate 1e-5 batch size 2 ViT dim head 32 ViT window size 7 ViT mbconv expansion rate 4 ViT mbconv shrinkage rate 0.25 ViT dropout 0.1 RT-1 depth 6 RT-1 heads 8 RT-1 dim head 64 RT-1 action bins 256 RT-1 cond drop prob 0.2 RT-1 token learner num output tokens 8 weight decay 0 history length 6
+TABLE VII: Hyperparameters of RT-1.
+图 12:用于用户研究的扎带和杯子。
+学习率 1e-5
+批大小 8
+# 编码器层数 4 # 解码器层数 7 前馈维度 3200
+隐藏维度 512
+# 注意力头数 8
+分块大小 100 beta 10 dropout 0.1
+表 III:ACT 的超参数。
+学习率 3e-4 批大小 128 轮数 100
+动量 0.9
+权重衰减 1.5e‐6
+表 IV:BYOL(用于 VINN 和 BeT 的特征提取器)的超参数。
+学习率 1e-4
+批大小 64
+层数 6
+头数 6
+隐藏维度 768 历史长度 100 权重衰减 0.1 偏移损失缩放 1000
+焦点损失 gamma 2
+Dropout 0.1 离散化器 #bins 64
+表 V:BeT 的超参数。
+k(最近邻) 自适应
+状态权重 0 或 10
+表 VI:VINN 的超参数。
+学习率 1e-5
+批大小 2
+ViT 头维度 32 ViT 窗口大小 7 ViT MBConv 扩展率 4 ViT MBConv 收缩率 0.25
+ViT 随机失活率 0.1
+RT‐1 深度 6 RT‐1 头数 8
+RT‐1 头维度 64 RT‐1 动作分箱 256 RT‐1 条件丢弃概率 0.2 RT‐1 token 学习器输出 token 数 8 权重衰减 0 历史长度 6
+表 VII:RT‐1 的超参数。

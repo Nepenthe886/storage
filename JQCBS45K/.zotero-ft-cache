@@ -33,7 +33,7 @@ However, task-specific adapters must be selected at deployment, and the oracle t
 arXiv:2610.24804v1 [cs.RO] 17 Oct 2026
 
 
-expresses. The newly allocated adapters and combination coefficients are frozen after training, so later tasks cannot overwrite previously learned parameters. Because every pertask update stays linear in the weights, it can later be folded into the backbone rather than evaluated as a separate module. SARAM then removes task selection from the control loop. After each task is learned, the demonstrations are passed through the adapter-free backbone and its layerwise activation statistics are summarized into a compact task signature. These frozen-backbone statistics provide taskdependent signatures without requiring a learned selection module. At deployment, the initial observation and instruction are summarized in the same way, matched against the stored signatures, and the selected update is merged into the backbone before execution. The episode therefore runs on a single backbone, with no task-specific adapter or selection module inside the control loop, keeping GPU memory and per-step inference cost at the backbone’s level regardless of the number of learned tasks. We evaluate SARAM on four LIBERO suites against adapter-based methods [12], [13] and standard continual learning baselines. SARAM attains the highest final success rate and AUC on all four suites while requiring up to 4.5× less on-disk state per task than adapter-based baselines. At deployment, SARAM remains at the backbone’s level in both GPU memory and control frequency: after ten tasks it runs at 15.2 Hz with 748 MB of GPU memory, identical to the backbone alone. By contrast, CLARE and DMPEL grow to 922 MB and 829 MB of GPU memory and slow to 10.1 Hz and 5.0 Hz after ten tasks, respectively. On a seven-task realrobot stream with a different VLA backbone, SARAM ends the stream at the same success rate it reached when each task was learned, showing that the method transfers to a physical robot and a different backbone architecture. We summarize our contributions as follows:
+ expresses. The newly allocated adapters and combination coefficients are frozen after training, so later tasks cannot overwrite previously learned parameters. Because every pertask update stays linear in the weights, it can later be folded into the backbone rather than evaluated as a separate module. SARAM then removes task selection from the control loop. After each task is learned, the demonstrations are passed through the adapter-free backbone and its layerwise activation statistics are summarized into a compact task signature. These frozen-backbone statistics provide taskdependent signatures without requiring a learned selection module. At deployment, the initial observation and instruction are summarized in the same way, matched against the stored signatures, and the selected update is merged into the backbone before execution. The episode therefore runs on a single backbone, with no task-specific adapter or selection module inside the control loop, keeping GPU memory and per-step inference cost at the backbone’s level regardless of the number of learned tasks. We evaluate SARAM on four LIBERO suites against adapter-based methods [12], [13] and standard continual learning baselines. SARAM attains the highest final success rate and AUC on all four suites while requiring up to 4.5× less on-disk state per task than adapter-based baselines. At deployment, SARAM remains at the backbone’s level in both GPU memory and control frequency: after ten tasks it runs at 15.2 Hz with 748 MB of GPU memory, identical to the backbone alone. By contrast, CLARE and DMPEL grow to 922 MB and 829 MB of GPU memory and slow to 10.1 Hz and 5.0 Hz after ten tasks, respectively. On a seven-task realrobot stream with a different VLA backbone, SARAM ends the stream at the same success rate it reached when each task was learned, showing that the method transfers to a physical robot and a different backbone architecture. We summarize our contributions as follows:
 •We propose SARAM, an adapter-based lifelong robot learning method that limits per-task storage through adapter reuse, sparse allocation, and compact task signatures in place of learned selection modules. •At deployment, task signatures move selection outside the control loop, and the corresponding task update is merged into the backbone to keep GPU memory and per-step inference cost independent of the number of learned tasks. •On four LIBERO suites, SARAM attains the highest final success rate and AUC while requiring up to 4.5× less on-disk state per task, and real-robot experiments with a different VLA backbone demonstrate applicability beyond simulation.
 II. RELATED WORK
 Lifelong Robot Learning.Lifelong robot learning [1], [15] studies how robots can learn new tasks sequentially while retaining those learned before. A central challenge, shared with continual learning in general [3], is catastrophic forgetting [6], where learning new tasks degrades performance
@@ -49,7 +49,7 @@ i=1, where each episodeE (t)
 i contains a sequence of observation–action pairs. Past datasets are not available unless the method stores them itself, at its own storage cost. After each task is learned, the policy is evaluated on the current task and all tasks learned so far.
 
 
-Learning τ! task
+ Learning τ! task
 VLA backbone
 l-layer W!,l
 L-layer
@@ -219,7 +219,7 @@ l }.
 The two terms in Eq. (1) play different roles. The first reuses frozen adapters from previous tasks through their combination coefficients, while the second introduces task
 
 
-specific capacity through a new rank-radapter only when l∈ S t. Thus, each task update is decomposed into a component reused from the existing library and a component represented by newly allocated adapters. As illustrated in Fig. 2, SARAM first exploits the former and allocates the latter only at selected layers. Fort=1,J (1)
+ specific capacity through a new rank-radapter only when l∈ S t. Thus, each task update is decomposed into a component reused from the existing library and a component represented by newly allocated adapters. As illustrated in Fig. 2, SARAM first exploits the former and allocates the latter only at selected layers. Fort=1,J (1)
 l is empty and the first term in Eq. (1)
 is zero. The per-task parameters ofτ t are thereforeθ t =
 {c(t),(A (t)
@@ -312,7 +312,7 @@ F
 This compares the Gram matrices represented by the two sketches without explicitly storing them. Centering is omitted
 
 
-because the accumulation in Eq. (5) does not retain firstmoment statistics. Task selection requires one adapter-free forward pass followed by comparisons with theTstored signatures, and is performed only once per episode. The frozen backbone used to construct the signatures remains unchanged throughout the task stream, so signatures from earlier tasks remain valid.
+ because the accumulation in Eq. (5) does not retain firstmoment statistics. Task selection requires one adapter-free forward pass followed by comparisons with theTstored signatures, and is performed only once per episode. The frozen backbone used to construct the signatures remains unchanged throughout the task stream, so signatures from earlier tasks remain valid.
 H. Deployment by Merging into the Backbone
 Givent ∗, the update of Eq. (1) is evaluated from the stored combination coefficients and adapters and merged into the backbone,
 Wl ←W 0,l + ∆W(t∗)
@@ -354,7 +354,7 @@ B. Main Results
 Table I shows the results on the four LIBERO suites. SARAM achieves the highest SRfinal and AUC on all four suites and the lowest NBT on three of them, while maintaining competitive FWT. Compared with adapter-based approaches, SARAM provides substantially stronger retention across the evaluated suites. SARAM also outperforms ER in AUC across all suites without retaining past demonstrations. SHARE performs poorly across all suites, suggesting that a single shared adapter is insufficient in this setting. Overall, these results show that the proposed approach maintains both task acquisition and retention across the evaluated task streams.
 
 
-TABLE I
+ TABLE I
 Results on the fourLIBEROsuites(3seeds,mean ±sd). SARAMattains the highestSR final andAUCon all suites with competitiveFWT.
 LIBERO-Long LIBERO-Goal LIBERO-Spatial LIBERO-Object
 Method FWT↑SR final↑NBT↓AUC↑FWT↑SR final↑NBT↓AUC↑FWT↑SR final↑NBT↓AUC↑FWT↑SR final↑NBT↓AUC↑
@@ -420,7 +420,7 @@ Fig. 4.Layers allocated on LIBERO-Long.Colored bars mark layers that keep an ada
 829 MB and slow to 10.1 and 5.0 Hz as their adapters and selection modules accumulate. On disk, SARAM adds 3.8 MB of task-specific state per task: 2.7 MB for the newly allocated adapters, 1.1 MB for the task signature, and the combination coefficients, one per layer per library adapter, which grow with the number of past tasks but remain below 10 KB over the ten-task stream. CLARE and DMPEL add 17.4 and 6.0 MB per task. Selection before the control loop adds little overhead. Sketching the first observation,
 
 
-TABLE IV
+ TABLE IV
 Real-robot results on theUR5stream. SR learn is used as theNBT reference and the initialAUCpoint because no intermediate training probes are collected.
 Method SRlearn↑SR final↑NBT↓AUC↑
 Per-task LoRA (oracle ref.) 97.1 – – –
@@ -439,7 +439,7 @@ E. Real-Robot Experiments
 Real-robot setup.We evaluate on a UR5 robot with a Robotiq 2F-85 gripper, an external camera, and a wrist camera. The robot learns the seven tasks in Fig. 5 sequentially. Each task has about 50 teleoperated demonstrations and is evaluated with 10 rollouts. We useπ 0 [9] as the backbone with rank-8 LoRA candidates on its linear layers andξ=40, which keeps a similar fraction of layers per task as on LIBERO; other settings follow the simulation setup. We compare against SeqLoRA, ER, and per-task LoRA policies selected with the oracle task ID as a reference. Real-robot results.Table IV and Fig. 6 show the results over the seven-task stream. SeqLoRA retains only the last task, and ER, despite replaying past demonstrations, loses most earlier tasks as the stream grows. SARAM learns tasks close to the per-task reference and keeps them: its final success equals its success at learning time, with per-task differences within one episode. Task selection is correct on every heldout episode, including the same-scene die and cup tasks (Table V). These results match the LIBERO experiments and show that the framework transfers to a physical robot with a different VLA backbone.
 
 
-Start
+ Start
 T1: Close the laptop
 T2: Place the blue die in the basket
 T3: Place the red die in the basket T4: Point to the blue cup T5: Point to the red cup
@@ -489,6 +489,6 @@ References
 [19]F. Qiao and M. Mahdavi, “Merge before forget: A single lora continual learning via continual merging,” inInternational Conference on Learning Representations, vol. 2026, 2026, pp. 8133–8159. [20]T. Fukuda, H. Kera, and K. Kawamoto, “Adapter merging with centroid prototype mapping for scalable class-incremental learning,” in2025 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR). IEEE, 2025, pp. 4884–4893. [21]A. Beck and M. Teboulle, “A fast iterative shrinkage-thresholding
 
 
-algorithm for linear inverse problems,”SIAM journal on imaging sciences, vol. 2, no. 1, pp. 183–202, 2009. [22]N. Ding, X. Lv, Q. Wang, Y. Chen, B. Zhou, Z. Liu, and M. Sun, “Sparse low-rank adaptation of pre-trained language models,” in Proceedings of the 2023 conference on empirical methods in natural language processing, 2023, pp. 4133–4145.
+ algorithm for linear inverse problems,”SIAM journal on imaging sciences, vol. 2, no. 1, pp. 183–202, 2009. [22]N. Ding, X. Lv, Q. Wang, Y. Chen, B. Zhou, Z. Liu, and M. Sun, “Sparse low-rank adaptation of pre-trained language models,” in Proceedings of the 2023 conference on empirical methods in natural language processing, 2023, pp. 4133–4145.
 [23]S. Kornblith, M. Norouzi, H. Lee, and G. Hinton, “Similarity of neural network representations revisited,” inInternational conference on machine learning. PMlR, 2019, pp. 3519–3529. [24]S. Dasari, O. Mees, S. Zhao, M. K. Srirama, and S. Levine, “The ingredients for robotic diffusion transformers,” in2025 IEEE International Conference on Robotics and Automation (ICRA). IEEE, 2025, pp. 15 617–15 625. [25]M. Oquab, T. Darcet, T. Moutakanni, H. Vo, M. Szafraniec, V. Khalidov, P. Fernandez, D. Haziza, F. Massa, A. El-Noubyet al., “Dinov2: Learning robust visual features without supervision,”arXiv preprint arXiv:2304.07193, 2023.
 [26]A. Radford, J. W. Kim, C. Hallacy, A. Ramesh, G. Goh, S. Agarwal, G. Sastry, A. Askell, P. Mishkin, J. Clarket al., “Learning transferable visual models from natural language supervision,” inInternational conference on machine learning. PmLR, 2021, pp. 8748–8763.

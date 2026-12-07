@@ -22,13 +22,13 @@ Correspondence: Jianlan Luo(jianlanluo@berkeley.edu), Charles Xu(xuc@berkeley.ed
 arXiv:2410.21845v3 [cs.RO] 20 Mar 2025
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Figure 1: Overview of experimental tasks. A subset of tasks considered in this paper, they include whipping out a Jenga block from its tower, flipping an object in a pan, assembling complex devices such as a timing belt, a dashboard, a motherboard, and an IKEA shelf.
 well-designed low-level controller is included to ensure safety during policy training. During training, the system queries a human operator for potential corrections, which are then used to update the policy in an off-policy manner. We found this human-in-the-loop correction procedure is crucial for enabling the policy to learn from its mistakes and improve performance, particularly for challenging tasks considered in this paper, which are hard to learn from scratch. As shown in Fig.1, the tasks our system solves include dynamically flipping an object in a pan, whipping out a Jenga block from a tower, handing over objects between two arms, and assembling complex devices such as a computer motherboard, an IKEA shelf, a car dashboard, or a timing belt, using either one or two robotic arms. These tasks present significant challenges in terms of complex and intricate dynamics, high-dimensional state and action spaces, long horizons, or combinations thereof. Some of these skills were previously considered infeasible to train with RL directly in real-world settings, such as many of the dual-arm manipulation tasks, or nearly insurmountable with current robotics methods, like timing belt assembly or Jenga whipping. And they require different types of control strategies, such as reactive
 2
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 closed-loop control for precise manipulation tasks or delicate open-loop behaviors that are otherwise very difficult to prescribe, e.g., Jenga whipping. However, perhaps the most surprising finding is that our system can train RL policies to achieve near-perfect success rates and super-human cycle times on almost all of the tasks with only one hour to 2.5 hours of training time in the real world. Our trained RL policies greatly outperform imitation learning methods that are trained on the same amount of human data, e.g., same number of episodes of demonstrations or corrections, on average 101% improvement in terms of success rate and 1.8x faster in cycle time. The result is significant because it demonstrates that RL can indeed learn a wide range of complex vision-based manipulation policies directly in the real world within practical training times, which was previously considered infeasible with earlier methods. Moreover, RL does so with a superhuman level of performance that greatly exceeds that of imitation learning and hand-designed controllers. To assess the effectiveness of our system, we compare it against several state-of-the-art RL methods and conduct ablation studies to understand the contribution of each component. The results demonstrate that our system not only outperforms the relevant baselines but also highlights that the impressive empirical results are indeed due to the careful integration of these components. Additionally, we provide a comprehensive analysis of the empirical results, offering insights into the effectiveness of RL-based manipulation. This analysis explores why RL achieves a near-perfect success rate, and further examines the flexibility of RL policies to serve as a general-purpose vision-based policy for acquiring distinct types of control strategies. In summary, our contributions demonstrate that with the appropriate system-level design choices, RL can effectively solve a wide range of dexterous and complex vision-based manipulation tasks in the real world. Notably, our system is, to the best of our knowledge, the first to achieve dual-arm coordination with image inputs using RL in real-world settings, as well as tasks like whipping out a Jenga block and assembling a timing belt. We also provide a comprehensive analysis of the empirical success of RL-based manipulation, offering insights into the effectiveness of RL-based manipulation. This analysis shapes our understanding of why RL succeeds in these complex tasks and suggests potential directions for further extending RL-based manipulation to even more challenging scenarios. With the results presented in this paper, we hope this work will serve as a stepping stone for future learning-based robotic manipulation research, and in the long term, could enable robust deployable robotic manipulation skills capable of adapting to diverse environments and tasks, bringing us closer to the goal of general-purpose robotic manipulation.
 2.Related Work
 The proposed system uses RL to solve dexterous manipulation tasks, thus we survey related works on real-world robotic RL methods and systems, as well as other approaches that address similar dexterous manipulation tasks.
@@ -36,7 +36,7 @@ Algorithms and systems for real-world RL Real-world robotic reinforcement learni
 3
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 2020;Xie et al.,2022;Sharma et al.,2023) that require minimal human interventions during training. While we do not introduce new algorithms in these areas, our framework effectively integrates existing methods. As detailed in the methods section, using binary classifier-based rewards with demonstrations is effective for the complex tasks in this paper. One of the most relevant works to our research is SERL (Luo et al.,2024a), which also presents a system for training reinforcement learning (RL) policies for manipulation tasks. Our approach differs from SERL in that: we incorporate both human demonstrations and corrections to train RL policies, whereas SERL relies solely on human demonstrations. While this might appear to be a minor distinction, our results indicate that integrating corrections is crucial for enabling the policy to learn from its mistakes and improve performance, especially for tasks that are challenging for the agent to learn from scratch. Additionally, SERL focuses on simpler tasks with relatively short horizons and does not address dual-arm coordination or dynamic manipulation. Our unique contribution is demonstrating that our approach can effectively learn general-purpose vision-based manipulation policies across a wide range of tasks with varying physical characteristics, setting our system fundamentally different from prior work on SERL.
 Dexterous robotic manipulation For some of the tasks considered in this paper, prior works have explored alternative approaches. In insertion tasks, prior works have used model-based approaches (Tang et al.,2016;Jin et al.,2021) and end-effector tooling mechanisms with passive compliance (Morgan* et al., 2021;Su et al.,2022). These methods often rely on state-based models without perception or require task-specific development, limiting robustness and adaptability. Another approach involves using visual servoing in a multi-stage pipeline to align the robotic arm with the target, followed by search primitives for insertions (Spector et al.,2022;Chang et al.,2024;Song et al.,2015). They also face challenges with feature reliability and alignment precision. In contrast, our method employs a much tighter perception-action loop. It learns task-relevant visual features and visuomotor policies in a closed-loop manner, crucial for many of the reactive high-precision tasks. The learned policy can be viewed as an instance of output feedback control from the controls perspective (Astrom and Murray,2008). There are also a number of works on tackling the dynamic manipulation tasks (Mason and Lynch,1993) considered in this paper.Kormushev et al.(2010) utilized a motion capture system and dynamic motion primitives (Ijspeert et al.,2013) to learn flipping an object in the pan. However, our system directly uses pixel inputs, which alleviates the need for precise motion capture systems while achieving significantly higher success rates.Fazeli et al.(2019) proposed a learning method to push out Jenga block from its tower in a quasi-dynamic manner. Our approach, however, employs a whip to dynamically remove the Jenga block, presenting a more challenging task that requires a much more sophisticated control policy. Additionally, while there are studies on flexible object manipulation, such as cable routing (Luo et al.,2024b;Jin et al., 2019), tracing, or untangling (Viswanath et al.,2023;Shivakumar et al.,2023;Viswanath et al.,2022), the timing belt assembly task in our paper demands reactive yet precise coordination between two arms to dynamically adjust both the tensioner and the timing belt. This task is fundamentally different and more challenging than previous works on cable manipulation.
 3.Human-in-the-Loop Reinforcement Learning System
@@ -47,7 +47,7 @@ t=0 γtr(st, at)], where the expectation is taken with respect to the initial
 4
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 state distribution, transition probabilities, and policy π. In practice, the policy π(a|s) is usually modeled as a Gaussian distribution parameterized by a neural network. To implement reinforcement learning algorithms for robotic tasks, we must carefully select appropriate state observation spaces  and action spaces . This involves choosing the right combination of cameras, proprioceptive states, and corresponding robot low-level controllers. For all our tasks, we employ a sparse reward function. This function makes a binary decision on whether a task is successful or not using a trained classifier. In this setup, the optimization objective E[∑H
 t=0 γtr(st, at)] aims to maximize the probability of success for each trajectory. Ideally, at convergence, the policy should succeed at every attempt. Specifically, the core underlying RL algorithm that we build on is RLPD (Ball et al.,2023), which we chose for its sample efficiency and ability to incorporate prior data. At each training step, RLPD samples equally between prior data and on-policy data to form a training batch (Song et al.,2023). It then updates the parameters of a parametric Q-function Qφ(s, a) and the policy πθ(a|s) according to the gradient of their respective loss functions:
 
@@ -65,7 +65,7 @@ Pretrained Vision Backbones To facilitate the efficiency of the training process
 5
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Actor Process
 Learner Process
 Replay Buffers
@@ -111,7 +111,7 @@ Downstream Robotic System To accommodate the policy learning process, we made a 
 6
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 with respect to the frame of the end-effector’s initial pose; the action output from the policy is relative to the current end-effector frame. This procedure simulates physically moving the target when viewed relatively from the frame attached to the end-effector. As a result, the policy can succeed even if the object moves or, as in some of our experiments, is perturbed in the middle of the episode. For tasks involving dealing with contact, we use an impedance controller with reference limiting in the real-time layer to ensure safety as in (Luo et al.,2024a). For dynamic tasks, we directly command feedforward wrenches in the end-effector frame to accelerate the robot arm, while it doesn’t perform closed-loop control around acceleration, we found this simple open-loop control to be sufficient for considered tasks. For details regarding the observation representation as well as the controller design, please refer to the supplementary material.
 Gripper Control For tasks involving the control of grippers, we employ a separate critic network to evaluate discrete grasping actions. Although this approach might initially seem like an additional overhead or somewhat unconventional, it has proven to be highly effective in practice, particularly when combined with human demonstrations and corrections. The discrete nature of gripper actions in our tasks makes approximating them with continuous distributions more challenging, particularly in the complex tasks considered in this paper. By using discrete actions, we simplify the training process and improve the overall effectiveness of the reinforcement learning system. Specifically, we solve two separate MDPs in these tasks, 1 = {, 1, ρ1, 1, r, γ} and 2 = {, 2, ρ2, 2, r, γ}, where 1 and 2 are the continuous and discrete action spaces, respectively. They both take in the same state observations from the environment such as images, proprioception, gripper status and so forth. The discrete action space 2 consists of all possible discrete actions. For a single gripper, these actions are “open", “close", and “stay". If two grippers are involved, the action space expands to 32 = 9 combinations, accounting for all possible actions each gripper can take. The critic update for 2 follows standard DQN practice (Mnih et al.,2013) with an additional target network to stabilize training as following:
 (θ) = Es,a,s′
@@ -128,7 +128,7 @@ With the system-level design choices in place, we now describe the human-in-the-
 7
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 3. Train RL Online
 Training Dynamics
 1. Train Reward Classifier
@@ -169,7 +169,7 @@ To articulate the training process of our system and assist readers in reproduci
 8
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 trained reward classifier generally achieves an accuracy of greater than 95% in the evaluation data set. We then collect 20-30 trajectories of human demonstrations solving the tasks and use them to initialize the offline demo replay buffer. For each task, we either script a robot reset motion or let the human operator manually reset the task at the beginning of each trajectory, such as the USB pick-insertion task. Finally, we start the policy training process. During this phase, human interventions may be provided to the policy if necessary, until the policy converges. It’s also important to note that we should avoid persistently providing long sparse interventions that lead to task successes. Such an intervention strategy will cause the overestimation of the value function, particularly in the early stages of the training process; which can result in unstable training dynamics.
 4.Experiment Results
 In this section, we discuss our experiments. We first present the experimental setup and the results. We then discuss these results and their implications.
@@ -181,7 +181,7 @@ Motherboard Assembly The motherboard assembly task includes four subtasks: inser
 9
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 I
 J
 F
@@ -194,7 +194,7 @@ RAM Insertion In this task, the robot is supposed to insert a RAM card into the 
 10
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 card into the slot. The task is considered successful if the RAM card is fully inserted into the slot without triggering the locking mechanism, allowing for easy reset. If desired, an additional downward force can be applied after executing the trained policy to lock the RAM card in place. This task is challenging because applying slightly excessive force can cause the RAM card to tilt within the gripper, leading to failure, while insufficient force may result in the RAM card not being properly inserted into the slot. The RAM card is assumed to be pre-grasped by the robot, though we also periodically place it back to a fixture and regrasp it to introduce grasping variations.
 SSD Assembly In this task, the robot is supposed to insert one side of the SSD into its matching slot and then place the other side onto the fixture residing in the motherboard. The task is considered successful if both sides of the SSD are properly mated into their counterparts. This task requires a gentle but precise insertion strategy initially to avoid damaging the contact pins, followed by another precise motion to align the other side with the supporting fixture. The SSD is assumed to be pre-grasped by the robot, though we also periodically place it back to a fixture and regrasp it to introduce grasping variations.
 USB Connector Grasp-Insertion In this task, a USB cable is freely placed on a table, and the robot is supposed to grasp the USB connector part, insert it into the corresponding slot and release the gripper. This task is considered successful if the USB connector is fully inserted into the slot and the gripper is released. The difficulty lies in the variability in the initial placement of the USB cable, as does the uncertainty in the grasping pose; the policy must learn to account for such uncertainty during insertion. For example, if an unsuitable grasp was executed, the policy might need to release the object and regrasp it to achieve a better grasp pose.
@@ -206,7 +206,7 @@ Top Panel Assembly After two side panels are assembled, this task demands the ro
 11
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 parts of the side panels can move around during the assembly process, and the policy must adapt to these variations to succeed.
 The Whole Assembly We also performed the whole assembly task by chaining the three trained policies, using scripted motions to transition between subtasks, which is illustrated in Fig.4and the supplementary material. For each subtask, we uniformly randomized the scripted grasping poses by 1 cm in each translation dimension to introduce variations to the policy. This task is considered successful if all the panels are assembled successfully, and each sub-policy is allowed for a maximum of two attempts. For this task, we perform 10 trials for the chained policies, since it’s a very long-horizon task.
 Car Dashboard Assembly As illustrated in Fig.4, the car dashboard assembly task involves two stages: both of the arms first need to grasp on appropriate locations of the workpiece and then lift it up, assemble it onto the dashboard. The task is considered successful if all the pins of the workpiece are fully inserted into the corresponding holes on the dashboard. This task requires precise manipulation as well as bimanual coordination: the two arms must coordinate the timing of the motions and gripper closure to lift the workpiece up, rotate it and align multiple pins at the same time.
@@ -216,7 +216,7 @@ Jenga Whipping In this task, the robot is supposed to whip out a specific block 
 12
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Object Flipping In this task, an object is randomly placed on a pan attached to the robot’s end-effector, and the robot is tasked to flip the object over a horizontal axis. The task is considered successful if the object is flipped to the opposite side and remains in the pan. Since the initial placement of the object is randomized, the policy must learn to adapt to these variations, e.g., moving the object to a more favorable position before executing the flip motion. The task’s nature is similar to the Jenga task, requiring precise and sophisticated open-loop behaviors. However, it also involves a closed-loop component, as the policy might need to reposition the object initially.
 4.3.Experimental Results
 Training Time (h)
@@ -252,7 +252,7 @@ In this subsection, we present the experimental results for all the tasks mentio
 13
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 0 20 40 60 80 Training Time (Minutes)
 0.0
 0.2
@@ -363,14 +363,14 @@ teleoperation. To substantiate this, it is crucial to compare relevant imitation
 14
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 time, demonstrating that our policy improves progressively, reducing the need for interventions. Ideally, the intervention rate trends toward zero, indicating that the policy performs autonomously. The experiment results can be found in Fig.5and Table.1a. First, as shown in Table.1, HIL-SERL achieved a success rate of 100% within 1 to 2.5 hours of real-world training on nearly all the tasks. This is a significant improvement over the HG-DAgger baseline, which achieved an average success rate of 49.7% across all tasks. The performance gap is more pronounced for the tasks that require more complex behaviors – Jenga whipping, RAM stick insertion, and timing belt assembly. We also report the number of human interventions over time for nearly all of the tasks in Fig.5. Specifically, we report the intervention rate, for which we calculate the ratio of intervened timesteps to total timesteps within an episode and report a running average over 20 episodes. As shown in the figure, the intervention rate decreases as the training progresses, indicating that the policies are improving and less reliant on human corrections. Additionally, we observe that the total duration of interventions decreases dramatically. Initially, we issue long, sparse interventions when the policy is immature. As the policy improves, shorter interventions are sufficient to correct fewer mistakes. In contrast, the HG-DAgger policies require more frequent interventions to correct the policy, and the total duration of interventions does not necessarily decrease over time. Thus, our method attains better performance with less human supervision. Our method outperforms HG-DAgger due to key advantages of RL. RL explores a wider range of states and directly optimizes task-specific rewards, while DAgger’s reliance on human corrections can introduce inconsistencies and limit state exploration. As RL learns from its own state distribution and corrects errors autonomously, it overcomes the constraints of human demonstrations, resulting in more robust policies. These empirical findings align with theoretical results discussed inLuo et al.(2023), which demonstrate that RL policies can in principle outperform DAgger. The performance gap tends to widen as the suboptimality of human corrections increases, a scenario that is more likely to occur as tasks become more complex. Another important aspect to consider is the cycle time, or the time it takes to complete the task. On average, the HG-DAgger policies achieve an average cycle time of 9.6 s, while our method achieves an average cycle time of 5.4 s. This indicates an improvement of 1.8 times faster. This improvement is expected, as imitation learning methods lack mechanisms to deal with suboptimality in human demonstrations. In contrast, reinforcement learning (RL) can leverage dynamic programming to optimize for the discounted sum of rewards. For a discount factor γ < 1, this approach encourages the policy to acquire rewards faster, resulting in shorter cycle times compared to those achieved by imitating human demonstrations. Out of these experiments, we would note that our method proves to be general and effective across tasks with vastly different physical properties, generating both open-loop and closed-loop policies well suited for each task’s specific requirements. For precise manipulation tasks, such as assembling a timing belt or inserting a RAM stick, the policy learns to associate task-relevant visual features with appropriate twist motions. It performs continuous visual servoing behavior, reacting to streaming observations in real-time and adjusting its motion until reaching the target. In contrast, for tasks like Jenga whipping and object flipping, the policy learns to predict potential outcomes of its actions through interaction. It then precisely refines its motion to achieve the desired outcome while maintaining consistency in execution. We also offer an in-depth analysis of the learned behavior, which we defer to the later section. Overall, our experiments show that our method is both general and effective. It successfully learns policies for a variety of challenging manipulation tasks using the same approach, achieving high performance across all tasks. Additionally, it achieves such performance within practical training times, even for highdimensional observations and action spaces, such as those required for bimanual manipulation.
 4.4.Robustness Results
 To test the zero-shot robustness of policies learned by our method, we provide a set of qualitative results in Fig.6. These results demonstrate the policy’s ability to adapt dynamically to variations on the fly and handle external disturbances, such as objects being intentionally dropped by a human from the gripper, or cases where a human deliberately forces the gripper open during task execution. Corresponding video clips can be found in our supplementary material and website https://hil-serl.github.io/
 15
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 ABCD
 E FGH
 Figure 6: Robustness evaluation for policies learned by our method. (A) RAM insertion under external perturbations, such as a moving motherboard. (B) Retrying behavior during a handover task after the grippers are forced open. (C-D) Reactive responses in the timing belt task, addressing both external disturbances and unexpected deformations during execution. (E-F) In the dashboard assembly task, the policy performs re-grasps after one or both grippers are forcibly opened. (G-H) In the USB grasp-insertion task, the policy adapts to external disturbances and poor grasps by releasing and regrasping the object.
@@ -380,14 +380,14 @@ To validate the effectiveness of design choices in our method, we conducted addi
 16
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 demonstrations in the offline buffer of SERL tenfold, from the usual 20 to 200. However, without any online corrections, this approach resulted in significantly lower success rates compared to HIL-SERL, including a complete failure (0% success) on complex tasks such as the car dashboard assembly. This confirms the crucial role of online corrections in facilitating policy learning. These results confirmed the crucial role of both offline demonstrations and on-policy human interventions in guiding policy learning, especially for complex manipulation tasks that require continuous reactive behaviors. For the object flipping task, we trained BC policies using both 20 and 200 demonstrations. The results from these two BC policies were quite similar, with success rates of 47% and 46%, respectively, even though the number of demonstrations increased tenfold. This indicates that merely imitating human demonstrations is insufficient to solve this task, even though it is largely open-loop. Another important aspect to consider is how our method handles demonstrations compared to others. To compare against the mentioned baselines, we collected 200 demonstrations for each task. Note this number is substantially larger than the number of offline demonstrations in our method, which is usually around 20-30 in the offline replay buffer. For Residual RL and IBRL, we trained behavior cloning (BC) policies with these demonstrations to feed into their algorithm pipeline. For DAPG, we stored these 200 demonstrations in a separate buffer and regularized the policy actions towards them. Overall, our method consistently outperformed these baselines by large margins, as shown in Table.1. This can be interpreted as follows. Residual RL depends on a pre-trained BC base policy to facilitate the learning process. However, this approach can be problematic for tasks that require precise manipulation, such as car dashboard assembly or RAM insertion. In these scenarios, imitation learning methods, including BC, often perform inadequately. As a result, the RL policy learning process can experience significant failures. For IBRL, the actor is a hybrid of a BC policy and an RL policy, making the behavior more "BC-like." This approach struggles on tasks where BC performs poorly. For DAPG, since it directly regularizes the policy actions towards the demonstrations, it is unsurprising that the policy performs similarly to the BC policies. Therefore, it underperforms our method on tasks that require more reactive and complex behaviors. The effectiveness of our method comes from the off-policy nature of the underlying RL algorithm, which dynamically weights human data based on its relevance to the current policy optimization objective. Different fromJohannink et al.(2019);Hu et al.(2024a);Rajeswaran et al.(2018) which heavily relies on the quality of human demonstrations, our method has a mechanism allows for efficient use of human data early in training while enabling the agent to progressively surpass human-level performance. Crucially, it prevents the agent from being constrained by the limitations of human demonstrations, striking a balance between bootstrapping from demonstrations and discovering novel, superior strategies through autonomous exploration. To compare with the Diffusion Policy (Chi et al.,2024), We trained the policies using 200 demonstrations for each task, which is substantially more than the 20 demonstrations available in the offline replay buffers used by our method. We report the results using the experimented optimal algorithm parameters, such as observation and action chunking length, and the length of the applied action sequence in the supplementary material. On the RAM insertion and car dashboard panel tasks, diffusion policies achieved success rates of 27% and 28%, respectively. On the object flipping task, the success rate is 56%. This performance is significantly lower than our method and even falls short of the HG-DAgger baseline. This outcome is not surprising, as the primary strength of diffusion policies is in learning a more expressive policy distribution to accurately “memorize" robot motions. However, these tasks require more “closed-loop" reactive behaviors, such as continuous visual servoing to correct motion errors. Therefore, the advantage of diffusion policies in learning an expressive policy distribution does not necessarily lead to better performance in these tasks.
 5.Result Analysis
 To provide deeper insights into our results, we offer a detailed analysis of the learned policies. This analysis focuses on two key aspects: reliability and learned behaviors. We examine why the learned policies consistently achieve high success rates across diverse tasks, investigating the factors that contribute to their robustness. Additionally, we delve into the nature of the behaviors acquired by the policies, particularly
 17
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Figure 7: Visualization of policy training dynamics. (A) State visitation heatmaps during HIL-SERL training: The policy progressively forms a “funnel" shape, concentrating more on areas around the demonstrations and corrections, showing robustification in these regions. (B) Q-value variance scatter plots throughout training: States within the funnel show increased Q-value variance, indicating that the policy is gaining greater confidence in actions that lead to successful outcomes. (C) Q-value scatter plots across training: Critical states, marked by higher Q-value variance, are also associated with high Q-values. (D) State visitation heatmaps during HG-DAgger training: The funnel shape is less pronounced, more diffused distribution of visitation density.
 exploring the distinction between reactive and predictive strategies. This comprehensive analysis aims to shed light on the underlying mechanisms that contribute to the effectiveness of our approach in solving complex manipulation tasks.
 5.1.Reliability of the Learned Policies
@@ -395,7 +395,7 @@ One key aspect of HIL-SERL’s performance is its high reliability, achieving a 
 18
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 states where the Q-function variance is large. We compute this variance using:
 Var[Q(s, a)] = Eε∼ [−c,c] [(Q(s, a + ε) − Eε∼ [−c,c](Q(s, a + ε)))
 2
@@ -406,7 +406,7 @@ To solve most of the high-precision manipulation tasks, we need a closed-loop re
 19
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 AB CD
 E
 F
@@ -416,13 +416,13 @@ with the environment. In other words, the agent develops this behavior “for fr
 20
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 6.Discussion
 The presented results substantially advance the published state-of-the-art in robotic manipulation. Our research demonstrates that with the right design choices, model-free RL can actually effectively tackle a variety of complex manipulation tasks using perception inputs, directly training in the real world within a practical timeframe. Trained policies from this approach are highly performant, achieving nearly perfect success rates that substantially exceed those of alternative approaches, such as imitation learning, along with cycle times that are also considerably faster. Beyond the results themselves, the approach presented in this work can have significant broader impact. It can serve as a general framework for acquiring a wide range of manipulation skills with high performance and adapt to variations. This is particularly valuable in High-Mix Low-Volume (HMLV) manufacturing, or “make-to-order" production (Jina et al.,1997;Shah and Ward,2003;Gan et al.,2023). Such production methods have substantial potential in major industries such as electronics, semiconductors, automotive, and aerospace due to their need for shorter product life cycles, customization, agility, and flexibility. We see a number of opportunities for future work. First, our approach can serve as an effective tool for generating high-quality data to train robot foundation models (Brohan et al.,2023b;a;Collaboration et al., 2024;Team et al.,2024;Kim et al.,2024). Given that each task requires a relatively short time to train and the training process is largely autonomous, this framework can be employed to develop a variety of skills. Subsequently, data can be collected by executing the converged policies, which can then be distilled into these generalist models. Second, although the current training time is relatively short, each task still requires training from scratch. We can further reduce this time by pretraining a value function that encapsulates the general manipulation capabilities of solving a range of different tasks with distinct robot embodiments. This pretrained value function can then be quickly fine-tuned to address specific tasks. We also see some limitations of our approach. Although we successfully address a variety of challenging tasks, it remains uncertain whether this method can be further extended to tasks with significantly longer horizons, where the sample complexity issue becomes more pronounced. However, this challenge might be alleviated through improved pretraining techniques or by employing methods that automatically segment a long-horizon task into a series of shorter sub-tasks, such as a vision-language model. It’s also important to note that we did not perform extensive randomization in our experiments, nor did we test the method’s generalization capability in unstructured environments. The primary focus of this paper is to demonstrate that the approach can be general-purpose in acquiring a wide range of manipulation skills with high performance. We believe that the randomization issue could be addressed by extending the training duration of the policies with the desired randomization level as inLuo et al.(2021). Additionally, the generalization issue might be resolved by incorporating vision foundation models that are pretrained on large-scale diverse datasets. We hope this work will pave the way for the use of reinforcement learning in solving robotic manipulation problems, achieving high performance and eventually deploying them into the real world.
 21
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Acknowledgments
 The authors would like to thank Kyle Stachowicz and Qiyang Li for very helpful discussions.
 Funding: This research was partly supported by the AI Institute, ONR N00014-20-1-2383, and NSF IIS2150826.
@@ -432,7 +432,7 @@ Data and materials availability: Accompanying videos and code can be found on th
 22
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 References
 B. Aceituno-Cabezas and A. Rodriguez. A global quasi-dynamic model for contact-trajectory optimization. In RSS, 2020.
 Karl Johan Astrom and Richard M. Murray. Feedback Systems: An Introduction for Scientists and Engineers. Princeton University Press, USA, 2008. ISBN 0691135762.
@@ -448,7 +448,7 @@ Tao Chen, Megha Tippur, Siyang Wu, Vikash Kumar, Edward Adelson, and Pulkit Agra
 23
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Cheng Chi, Zhenjia Xu, Siyuan Feng, Eric Cousineau, Yilun Du, Benjamin Burchfiel, Russ Tedrake, and Shuran Song. Diffusion policy: Visuomotor policy learning via action diffusion, 2024. URL https: //arxiv.org/abs/2303.04137.
 Open X-Embodiment Collaboration, Abhishek Padalkar, Acorn Pooley, Ajinkya Jain, Alex Bewley, Alex Herzog, Alex Irpan, Alexander Khazatsky, Anant Rai, Anikait Singh, Anthony Brohan, Antonin Raffin, Ayzaan Wahid, Ben Burgess-Limerick, Beomjoon Kim, Bernhard Schölkopf, Brian Ichter, Cewu Lu, Charles Xu, Chelsea Finn, Chenfeng Xu, Cheng Chi, Chenguang Huang, Christine Chan, Chuer Pan, Chuyuan Fu, Coline Devin, Danny Driess, Deepak Pathak, Dhruv Shah, Dieter Büchler, Dmitry Kalashnikov, Dorsa Sadigh, Edward Johns, Federico Ceola, Fei Xia, Freek Stulp, Gaoyue Zhou, Gaurav S. Sukhatme, Gautam Salhotra, Ge Yan, Giulio Schiavi, Hao Su, Hao-Shu Fang, Haochen Shi, Heni Ben Amor, Henrik I Christensen, Hiroki Furuta, Homer Walke, Hongjie Fang, Igor Mordatch, Ilija Radosavovic, Isabel Leal, Jacky Liang, Jaehyung Kim, Jan Schneider, Jasmine Hsu, Jeannette Bohg, Jeffrey Bingham, Jiajun Wu, Jialin Wu, Jianlan Luo, Jiayuan Gu, Jie Tan, Jihoon Oh, Jitendra Malik, Jonathan Tompson, Jonathan Yang, Joseph J. Lim, João Silvério, Junhyek Han, Kanishka Rao, Karl Pertsch, Karol Hausman, Keegan Go, Keerthana Gopalakrishnan, Ken Goldberg, Kendra Byrne, Kenneth Oslund, Kento Kawaharazuka, Kevin Zhang, Keyvan Majd, Krishan Rana, Krishnan Srinivasan, Lawrence Yunliang Chen, Lerrel Pinto, Liam Tan, Lionel Ott, Lisa Lee, Masayoshi Tomizuka, Maximilian Du, Michael Ahn, Mingtong Zhang, Mingyu Ding, Mohan Kumar Srirama, Mohit Sharma, Moo Jin Kim, Naoaki Kanazawa, Nicklas Hansen, Nicolas Heess, Nikhil J Joshi, Niko Suenderhauf, Norman Di Palo, Nur Muhammad Mahi Shafiullah, Oier Mees, Oliver Kroemer, Pannag R Sanketi, Paul Wohlhart, Peng Xu, Pierre Sermanet, Priya Sundaresan, Quan Vuong, Rafael Rafailov, Ran Tian, Ria Doshi, Roberto Martín-Martín, Russell Mendonca, Rutav Shah, Ryan Hoque, Ryan Julian, Samuel Bustamante, Sean Kirmani, Sergey Levine, Sherry Moore, Shikhar Bahl, Shivin Dass, Shuran Song, Sichun Xu, Siddhant Haldar, Simeon Adebola, Simon Guist, Soroush Nasiriany, Stefan Schaal, Stefan Welker, Stephen Tian, Sudeep Dasari, Suneel Belkhale, Takayuki Osa, Tatsuya Harada, Tatsuya Matsushima, Ted Xiao, Tianhe Yu, Tianli Ding, Todor Davchev, Tony Z. Zhao, Travis Armstrong, Trevor Darrell, Vidhi Jain, Vincent Vanhoucke, Wei Zhan, Wenxuan Zhou, Wolfram Burgard, Xi Chen, Xiaolong Wang, Xinghao Zhu, Xuanlin Li, Yao Lu, Yevgen Chebotar, Yifan Zhou, Yifeng Zhu, Ying Xu, Yixuan Wang, Yonatan Bisk, Yoonyoung Cho, Youngwoon Lee, Yuchen Cui, Yueh hua Wu, Yujin Tang, Yuke Zhu, Yunzhu Li, Yusuke Iwasawa, Yutaka Matsuo, Zhuo Xu, and Zichen Jeff Cui. Open X-Embodiment: Robotic learning datasets and RT-X models. In Proceedings of the IEEE International Conference on Robotics and Automation (ICRA), Yokohama, Japan, 2024.
 Jinda Cui and J. Trinkle. Toward next-generation learned robot manipulation. Science Robotics, 6, 2021.
@@ -460,7 +460,7 @@ Linxi Fan, Guanzhi Wang, Yunfan Jiang, Ajay Mandlekar, Yuncong Yang, Haoyi Zhu, 
 24
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 N. Fazeli, M. Oller, J. Wu, Z. Wu, J. B. Tenenbaum, and A. Rodriguez. See, feel, act: Hierarchical learning for complex manipulation skills with multisensory fusion. Science Robotics, 4(26):eaav3123, 2019. doi: 10.1126/scirobotics.aav3123. URL https://www.science.org/doi/abs/10.1126/scirobotics.aav3123.
 Carlos Florensa, David Held, Markus Wulfmeier, Michael Zhang, and Pieter Abbeel. Reverse curriculum generation for reinforcement learning. In Sergey Levine, Vincent Vanhoucke, and Ken Goldberg, editors, Proceedings of the 1st Annual Conference on Robot Learning, volume 78 of Proceedings of Machine Learning Research, pages 482–495. PMLR, 13–15 Nov 2017.
 Carlos Florensa, David Held, Xinyang Geng, and Pieter Abbeel. Automatic goal generation for reinforcement learning agents, 2018. URL https://arxiv.org/abs/1705.06366.
@@ -478,7 +478,7 @@ Auke Jan Ijspeert, Jun Nakanishi, Heiko Hoffmann, Peter Pastor, and Stefan Schaa
 25
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Chi Jin, Zeyuan Allen-Zhu, Sebastien Bubeck, and Michael I Jordan. Is q-learning provably efficient? In S. Bengio, H. Wallach, H. Larochelle, K. Grauman, N. Cesa-Bianchi, and R. Garnett, editors, Advances in Neural Information Processing Systems, volume 31. Curran Associates, Inc., 2018. URL https://proceedings. neurips.cc/paper_files/paper/2018/file/d3b1fb02964aa64e257f9f26a31f72cf- Paper.pdf .
 Chi Jin, Zhuoran Yang, Zhaoran Wang, and Michael I Jordan. Provably efficient reinforcement learning with linear function approximation. In Jacob Abernethy and Shivani Agarwal, editors, Proceedings of Thirty Third Conference on Learning Theory, volume 125 of Proceedings of Machine Learning Research, pages 2137–2143. PMLR, 09–12 Jul 2020. URL https://proceedings.mlr.press/v125/jin20a.html.
 Shiyu Jin, Changhao Wang, and Masayoshi Tomizuka. Robust deformation model approximation for robotic cable manipulation. In 2019 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS), pages 6586–6593, 2019. doi: 10.1109/IROS40897.2019.8968157.
@@ -495,7 +495,7 @@ Alexander Kolesnikov, Lucas Beyer, Xiaohua Zhai, Joan Puigcerver, Jessica Yung, 
 26
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Petar Kormushev, Sylvain Calinon, and Darwin G. Caldwell. Robot motor skill coordination with em-based reinforcement learning. In 2010 IEEE/RSJ International Conference on Intelligent Robots and Systems, pages 3232–3237, 2010. doi: 10.1109/IROS.2010.5649089.
 Ilya Kostrikov, Laura M. Smith, and Sergey Levine. Demonstrating A walk in the park: Learning to walk in 20 minutes with model-free reinforcement learning. In Kostas E. Bekris, Kris Hauser, Sylvia L. Herbert, and Jingjin Yu, editors, Robotics: Science and Systems XIX, Daegu, Republic of Korea, July 10-14, 2023, 2023. doi: 10.15607/RSS.2023.XIX.056. URL https://doi.org/10.15607/RSS.2023.XIX.056.
 Joonho Lee, Jemin Hwangbo, Lorenz Wellhausen, Vladlen Koltun, and Marco Hutter. Learning quadrupedal locomotion over challenging terrain. Science Robotics, 5(47):eabc5986, 2020. doi: 10.1126/scirobotics. abc5986. URL https://www.science.org/doi/abs/10.1126/scirobotics.abc5986.
@@ -512,7 +512,7 @@ Yecheng Jason Ma, Vikash Kumar, Amy Zhang, Osbert Bastani, and Dinesh Jayaraman.
 27
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Yecheng Jason Ma, Shagun Sodhani, Dinesh Jayaraman, Osbert Bastani, Vikash Kumar, and Amy Zhang. VIP: towards universal visual reward and representation via value-implicit pre-training. In The Eleventh International Conference on Learning Representations, ICLR 2023, Kigali, Rwanda, May 1-5, 2023. OpenReview.net, 2023b. URL https://openreview.net/pdf?id=YJ7o2wetJ2.
 Parsa Mahmoudieh, Deepak Pathak, and Trevor Darrell. Zero-shot reward specification via grounded natural language. In Kamalika Chaudhuri, Stefanie Jegelka, Le Song, Csaba Szepesvári, Gang Niu, and Sivan Sabato, editors, International Conference on Machine Learning, ICML 2022, 17-23 July 2022, Baltimore, Maryland, USA, volume 162 of Proceedings of Machine Learning Research, pages 14743–14752. PMLR, 2022. URL https://proceedings.mlr.press/v162/mahmoudieh22a.html.
 Tobia Marcucci, Robin Deits, Marco Gabiccini, Antonio Bicchi, and Russ Tedrake. Approximate hybrid model predictive control for multi-contact push recovery in complex environments. In 2017 IEEE-RAS 17th International Conference on Humanoid Robotics (Humanoids), pages 31–38, 2017. doi: 10.1109/ HUMANOIDS.2017.8239534.
@@ -528,7 +528,7 @@ Rafael Rafailov, Tianhe Yu, Aravind Rajeswaran, and Chelsea Finn. Offline reinfo
 28
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 on Learning for Dynamics and Control, L4DC 2021, 7-8 June 2021, Virtual Event, Switzerland, volume 144 of Proceedings of Machine Learning Research, pages 1154–1168. PMLR, 2021. URL http://proceedings.mlr.press/ v144/rafailov21a.html.
 Aravind Rajeswaran, Vikash Kumar, Abhishek Gupta, Giulia Vezzani, John Schulman, Emanuel Todorov, and Sergey Levine. Learning complex dexterous manipulation with deep reinforcement learning and demonstrations. In Proceedings of Robotics: Science and Systems, Pittsburgh, Pennsylvania, June 2018. doi: 10.15607/RSS.2018.XIV.049.
 Martin Riedmiller, Thomas Gabel, Roland Hafner, and Sascha Lange. Reinforcement learning for robot soccer. Autonomous Robots, 27:55–73, 2009.
@@ -546,7 +546,7 @@ Te Tang, Hsien-Chung Lin, Yu Zhao, Wenjie Chen, and Masayoshi Tomizuka. Autonomo
 29
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Octo Model Team, Dibya Ghosh, Homer Walke, Karl Pertsch, Kevin Black, Oier Mees, Sudeep Dasari, Joey Hejna, Tobias Kreiman, Charles Xu, Jianlan Luo, You Liang Tan, Lawrence Yunliang Chen, Pannag Sanketi, Quan Vuong, Ted Xiao, Dorsa Sadigh, Chelsea Finn, and Sergey Levine. Octo: An open-source generalist robot policy, 2024. URL https://arxiv.org/abs/2405.12213.
 Jonas Tebbe, Lukas Krauch, Yapeng Gao, and Andreas Zell. Sample-efficient reinforcement learning in robotic table tennis. In 2021 IEEE international conference on robotics and automation (ICRA), pages 4171–4178. IEEE, 2021.
 Russ Tedrake, Ian R. Manchester, Mark Tobenkin, and John W. Roberts. Lqr-trees: Feedback motion planning via sums-of-squares verification. The International Journal of Robotics Research, 29(8):1038–1052, 2010. doi: 10.1177/0278364910369189.
@@ -564,12 +564,12 @@ Henry Zhu, Abhishek Gupta, Aravind Rajeswaran, Sergey Levine, and Vikash Kumar. 
 30
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Henry Zhu, Justin Yu, Abhishek Gupta, Dhruv Shah, Kristian Hartikainen, Avi Singh, Vikash Kumar, and Sergey Levine. The ingredients of real world robotic reinforcement learning. In 8th International Conference on Learning Representations, ICLR 2020, Addis Ababa, Ethiopia, April 26-30, 2020. OpenReview.net, 2020. URL https://openreview.net/forum?id=rJe2syrtvS.
 31
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Supplementary Materials
 A.Task Setup and Policy Training Details
 In this section, we provide details regarding how each task is set up, including hardware and software; as well as details on policy training.
@@ -582,7 +582,7 @@ Figure 10: Sample input images from cameras used as inputs to the policy.
 32
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 A.1.2.Policy Training Details
 In Table2, we report additional details of the policy training for this task.
 Parameter Value Observation space wrist_1, wrist_2, tcp_pose, tcp_vel, tcp_f/t Action space 6D twist Reward function Binary classifier Classifier views wrist_1, wrist_2 Classifier accuracy 97% Initial offline demonstrations 20 Environment update frequency 10 HZ Max episode length 100 environment steps Reset method Scripted reset Randomization range 4 cm in x and y, 6 deg in rz Proprio encoder size 64 Policy MLP size 256x256 Total number of RL transitions 32000 Discount factor 0.97 Optimizer Adam Learning rate 3e-4 Image augmentation Random crop
@@ -590,7 +590,7 @@ Table 2: Policy training details for the RAM insertion task.
 33
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 A.2.SSD Assembly
 Fig.9shows the hardware setup for the motherboard assembly task, which presents the robot, the camera placements, and the task arrangement.
 A.2.1.Cropped Images
@@ -603,7 +603,7 @@ Table 3: Policy training details for the SSD assembly task.
 34
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 A.3.USB Grasp-Insertion
 Fig.9shows the hardware setup for the motherboard assembly task, which presents the robot, the camera placements, and the task arrangement.
 A.3.1.Cropped Images
@@ -616,7 +616,7 @@ Table 4: Policy training details for the USB grasp and insertion task.
 35
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 A.4.Cable Clipping
 Fig.9shows the hardware setup for the motherboard assembly task, which presents the robot, the camera placements, and the task arrangement.
 A.4.1.Cropped Images
@@ -629,7 +629,7 @@ Table 5: Policy training details for the cable clipping task.
 36
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 A.5.IKEA - Side Panel
 Fig.14shows the hardware setup for the IKEA assembly task, which presents the robot, the camera placements, and the task arrangement.
 Figure 14: Hardware setup for the IKEA furniture assembly task.
@@ -638,13 +638,13 @@ In Table6, we report additional details of the policy training for this task.
 37
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Parameter Value Observation space for side panel 1 wrist_1, side_1, side_2, tcp_pose, tcp_vel, tcp_f/t Observation space for side panel 2 wrist_2, side_3, side_4, tcp_pose, tcp_vel, tcp_f/t Action space 12D twist Reward function Binary Classifier Classifier views for panel 1 side_1, side_2 Classifier views for panel 2 side_3, side_4 Classifier accuracy 97% Initial offline demonstrations 20 Environment update frequency 10 HZ Max episode length 100 environment steps Reset method Scripted reset Randomization range 8 cm in x, y, 1 deg in rz Proprio encoder size 64 Policy MLP size 256x256 Total number of RL transitions for panel 1 31000 Total number of RL transitions for panel 2 36000 Discount factor 0.98 Optimizer Adam Learning rate 3e-4 Image augmentation Random crop
 Table 6: Policy training details for the IKEA side panel task.
 38
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 A.6.IKEA - Top Panel
 Fig.14shows the hardware setup for the IKEA assembly task, which presents the robot, the camera placements, and the task arrangement.
 A.6.1.Policy Training Details
@@ -654,7 +654,7 @@ Table 7: Policy training details for the IKEA top panel task.
 39
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 A.7.Car Dashboard Assembly
 Fig.15shows the hardware setup for the dashboard installation task, which presents the robot, the camera placements, and the task arrangement.
 Figure 15: Hardware setup for the car dashboard installation task.
@@ -665,14 +665,14 @@ In Table8, we report additional details of the policy training for this task.
 40
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Figure 16: Sample input images from cameras used as inputs to the policy.
 Parameter Value Observation space wrist_1, wrist_2, side, tcp_pose, tcp_vel, tcp_f/t, gripper_pos Action space 12D twist and 1D discrete gripper control Reward function Binary classifier Classifier views wrist_1, wrist_2, side Classifier accuracy 98% Initial offline demonstrations 20 Environment update frequency 10 HZ Max episode length 200 environment steps Reset method Human reset Randomization range 2 cm in x and y Proprio encoder size 64 Motion policy MLP size 256x256 Grasp critic MLP size 256x256 Total number of RL transitions 36000 Discount factor 0.97 Optimizer Adam Learning rate 3e-4 Image augmentation Random crop
 Table 8: Policy training details for the car dashboard assembly task.
 41
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 A.8.Object Handover
 Fig.17shows the hardware setup for the object handover task, which presents the robot, the camera placements, and the task arrangement.
 Figure 17: Hardware setup for the object handover task.
@@ -684,13 +684,13 @@ In Table9, we report additional details of the policy training for this task.
 42
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Parameter Value Observation space wrist_1, wrist_2, side, tcp_pose, tcp_vel, gripper_pos Action space 12D twist and 1D discrete gripper control Reward function Binary classifier Classifier views side Classifier accuracy 99% Initial offline demonstrations 20 Environment update frequency 10 HZ Max episode length 200 environment steps Reset method Human reset Randomization range None Proprio encoder size 64 Motion policy MLP size 256x256 Grasp critic MLP size 256x256 Total number of RL transitions 43000 Discount factor 0.97 Optimizer Adam Learning rate 3e-4 Image augmentation Random crop
 Table 9: Policy training details for the object handover task.
 43
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 A.9.Timing Belt Assembly
 Fig.19shows the hardware setup for the timing belt assembly task, which presents the robot, the camera placements, and the task arrangement.
 Figure 19: Hardware setup for the timing belt assembly task.
@@ -702,13 +702,13 @@ In Table10, we report additional details of the policy training for this task.
 44
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Parameter Value Observation space wrist_1, wrist_2, side_1, side_2, tcp_pose, tcp_vel, tcp_f/t Action space 12D twist Reward function Binary classifier Classifier views side_1, side_2 Classifier accuracy 96% Initial offline demonstrations 20 Environment update frequency 10 HZ Max episode length 200 environment steps Reset method Human reset Randomization range 2 cm in x and y Proprio encoder size 64 Policy MLP size 256x256 Total number of RL transitions 108000 Discount factor 0.97 Optimizer Adam Learning rate 3e-4 Image augmentation Random crop
 Table 10: Policy training details for the timing belt assembly task.
 45
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 A.10.Jenga Whipping
 Fig.21shows the hardware setup for the Jenga whipping task, which presents the robot, the camera placements, and the task arrangement.
 Figure 21: Hardware setup for the Jenga whipping task.
@@ -720,13 +720,13 @@ In Table11, we report additional details of the policy training for this task.
 46
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Parameter Value Observation space wrist, side, tcp_pose, tcp_vel, q, dq Action space Feedforward wrench Fx, Fz, τz Reward function Human annotation in the end of an episode Environment update frequency 10 HZ Max episode length 20 environment steps Reset method Human reset Randomization range None Initial offline demonstrations 30 Proprio encoder size 64 Policy MLP size 256x256 Total number of RL transitions 10000 Discount factor 0.96, but every episode was run to maximum length Optimizer Adam Learning rate 3e-4, decayed to 3e-5 when reaching 70% success rate Image augmentation Random crop
 Table 11: Policy training details for the Jenga whipping task.
 47
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 A.11.Object Flipping
 Fig.23shows the hardware setup for the object flipping task, which presents the robot, the camera placements, and the task arrangement.
 Figure 23: Hardware setup for the object flipping task.
@@ -738,13 +738,13 @@ In Table12, we report additional details of the policy training for this task.
 48
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 Parameter Value Observation space wrist, side, tcp_pose, tcp_vel, q, dq Action space Feedforward wrench Fx, Fz, τy Reward function Binary classifier Classifier views wrist Classifier accuracy 97% Initial offline demonstrations 20 Environment update frequency 10 HZ Max episode length 100 environment steps Reset method Scripted reset Randomization range None Proprio encoder size 64 Policy MLP size 256x256 Total number of RL transitions 25000 Discount factor 0.985 Optimizer Adam Learning rate 3e-4 Image augmentation Random crop
 Table 12: Policy training details for the object flipping task.
 49
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 B.Reward Classifier Training Details
 For the reward classifiers, we used a pre-trained ResNet-10 model as the feature extractor, and connected it to a two-layer MLP, and we then trained the network on the collected dataset with cross-entropy loss. The classifier was trained using the Adam optimizer with a learning rate of 3e-4. The total number of training iterations was 100. To collect the training dataset, we teleoperated the robot to perform the task and recorded the images and labels with a SpaceMouse. We clicked the SpaceMouse button when the robot successfully completed the task, and marked those images with labels as 1. Otherwise, we marked the labels as 0. In some of the tasks, we also recorded additional false positive and false negative samples to improve the classifier performance. We represent a few such examples in Fig.25to help readers understand how to train such classifiers.
 Not fully inserted
@@ -756,7 +756,7 @@ Figure 25: Sample images collected to train the reward classifier for the RAM in
 50
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 C.Diffusion Policy Training Details
 In this section, we provide detailed parameters for how we train the diffusion policy baselines, presented in Table.13.
 Task
@@ -771,7 +771,7 @@ Table 13: Diffusion policy training details.
 51
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 D.Robot Controller and Proprioceptive Information Representation
 In this section, we detail the implementation of the robot controller and the representation of the proprioceptive information for the robots.
 D.1.Proprioceptive Information Representation
@@ -846,12 +846,12 @@ where e = p − pref , p is the measured pose, and pref is the target pose compu
 52
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 being kd. As described above, this system will yield large forces if pref is far away from the current pose, which can lead to a hard collision or damage when the arm is in contact with something. Therefore it’s crucial to constrain the interaction force generated by it. However, directly reducing gains will hurt the controller’s accuracy. Thus, we should bound e so that |e| ≤ Δ, and then the generated force from the spring-damper system will be bounded to kp ⋅ |Δ| + 2kd ⋅ |Δ| ⋅ f , f is the control frequency. For the two dynamic manipulation tasks, we run a feedforward wrench controller at 1000 Hz, which accepts 10 Hz setpoints computed by the policy. It converts the desired wrench into joint torques by multiplying the Jacobian transpose and offset by nullspace torques.
 53
 
 
-HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
+ HIL-SERL: Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning
 E.Policy Training Plots
 In this section, we provide additional plots for HIL-SERL policy training for all tasks.
 20 40 60 80 Training Time (Minutes)

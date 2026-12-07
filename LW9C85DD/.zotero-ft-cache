@@ -13,7 +13,7 @@ In this work, we show that forgetting in continual VLA learning is fundamentally
 arXiv:2602.03445v1 [cs.AI] 3 Feb 2026
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 Based on this insight, we proposeCRL-VLA, a continual learning framework that disentangles stable value semantics from adaptive policy learning via a novelGoalConditioned Value Formulation (GCVF). Our method employs a dual-critic architecture in which a frozen critic anchors long-horizon, language-conditioned value semantics, while a trainable critic estimator drives adaptation. Stability is further enforced by combining trajectory-level value consistency with transition-level KL regularization, while Monte Carlo (MC) estimation and standard RL objectives support efficient learning on new tasks without catastrophic forgetting. Our contributions are summarized as follows:
 • We proposeCRL-VLA, a principled continual posttraining framework for VLA models that identifies the goal-conditioned advantage magnitude as the key quantity governing the stability–plasticity trade-off.
 • CRL-VLA operationalizes this insight via a dual-critic architecture with a novel goal-conditioned value formulation, enabling asymmetric regulation that preserves prior skills while efficiently adapting to new tasks.
@@ -31,7 +31,7 @@ t=0 γtr(st, at, g)|s0 = s], which represents the expected cumulative return sta
 2
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 ing from state s. The action-value function is defined as Qπ(s, a, g) =E[ P∞
 t=0 γtr(st, at, g)|s0 =s, a 0 =a] . The
 advantage function Aπ(s, a, g) =Q π(s, a, g)−V π(s, g) measures how much better an action is compared to the average action at that state.
@@ -77,7 +77,7 @@ This unified bound suggests that controlling continual learning reduces to balan
 3
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 reflects the policy improvement potential, while Dnew measures the policy modification degree under the new-task state distribution. Plasticity requires large policy modifications (Dnew) combined with learning potential (Mnew); conversely, constraining Dnew to preserve old-task performance limits achievable improvement on new tasks.
 However, the coupling challenge remains stability and plasticity are fundamentally coupled through policy divergence under different state distributions. Common continual learning methods impose global constraints on policy updates via trust-region or KL penalties, restricting policy changes across all state space regions (Kessler et al., 2022). Reducing Dold to tighten the old-task stability bound also reduces Dnew, thereby limiting plasticity on new tasks. Therefore, an effective trade-off requires minimizing Mold while constraining policy divergence under both old-task and new-task distributions with controllableM new.
 Theoretical Result
@@ -118,7 +118,7 @@ Infeasibility of Direct Advantage Optimization in VLA Obtaining accurate advanta
 4
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 Figure 1.The proposed CRL-VLA method. CRL-VLA is a continuous learning framework for VLA models that treats the goal-conditioned advantage magnitude as a key factor determining the trade-off between stability and plasticity. CRL-VLA achieves this insight through a dual critic architecture and a PPO loss with several regularization terms, enabling asymmetric tuning that efficiently adapts to new tasks while preserving prior knowledge.
 requires expensive multi-step rollouts and bootstrapping, which is hard to scale (Chen et al., 2023). Concretely, for large VLA policies deployed on real robots or high-fidelity simulators, each additional rollout entails a full forward pass of a vision–language backbone plus action decoding, making per-update advantage estimation extremely costly (Wen et al., 2024). Therefore, in continual VLA settings, MC estimation is preferred the TD bootstrapping due to prohibitive computational costs in scaling models and the bias inherent in value estimation.
 Indirect Control via Value FunctionsCorollaries 4.1 and 4.2 demonstrate that the theoretical upper bounds on the performance gap can be expressed through value functions. Guided by this insight, we control Mg indirectly via value estimation rather than imposing direct constraints on the advantage network. While value estimation can be realized through either state-value functions or action-value functions, we focus on the state-value function V(s, g) in the main text for conciseness; the extension to action-value functions is detailed in Appendix B.2. Specifically, for a given VLA policy π and language goal g, we approximate the advantage function Aˆg(s, a) as: Aˆg(s, a) =r(s, a, g)+γV π(s′, g)−Vπ(s, g), where s∼d π
@@ -132,7 +132,7 @@ Overall, the shared backbone φ serves as a unified feature extractor, while hea
 5
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 4.4. Regularization and Training Recipe
 We instantiate Theorem 4.1 with Corollaries 4.1 and 4.2 through three mechanisms that balance stability and plasticity by controlling Mold, Mnew, Dnew, and Dold. This unified algorithm applies to both state and action value functions, with the latter detailed in Appendix B.2.
 First, we control Mold through Goal-Conditioned Value (GCV) consistency. At task transition, the converged MC critic is copied to θGCV and frozen. During new task training, backbone updates φ are penalized when Vφ,θGCV deviates from Vold. At task transition, we freeze the converged MC critic as θGCV anchored to reference values Vold(s, g) from Bold to minimize εV on the old task distribution, as required by Corollary 4.1. We constrain Mold by ensuring the new policy generates trajectory-level action distributions consistent with the old policy when evaluated on sampled states (s, g)∈ B old from previous tasks. This is achieved through the following loss:
@@ -173,7 +173,7 @@ To comprehensively evaluate the performance of the proposed CRL-VLA, we construc
 6
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 Baselines.To thoroughly compare the superiority of the CRL-VLA, we consider several classic CL algorithms.1) Sequence Learning (SL) (Liu et al., 2023): This is the most direct CL algorithm. The VLA model is only fine-tuned for new tasks, without any specific mechanism to prevent forgetting.2)Learning Without Forgetting (LWF) (Li & Hoiem, 2017): This baseline algorithm retrains the VLA model using only new task data while preserving the model’s original functionality.3)Experience Replay (ER) (Lopez-Paz & Ranzato, 2017): This baseline algorithm stores sample data from past tasks and converts them into gradient constraints, achieving gradient contextual memory.4)Multi-Task Learning (MTL) (Liu et al., 2023): This baseline algorithm learns from both new and old tasks simultaneously. Our method includes two versions: one using V-based goal-conditioned value (CRL-VLA (V)) and the other using Q-based goalconditioned value (CRL-VLA (Q)).
 Evaluation Metrics.To systematically evaluate the performance of each algorithm, we adopted three standard metrics widely used in CRL benchmarks (Wolczyk et al., 2021):1) Final Performance;2) Stability and Forgetting;3) Plasticity and Forward Transfer. Specifically, theFinal Performancemetric represents the overall task performance of the VLA model after continuous training, and is measured by the Final Average Return (FAR): FAR := 1
 T
@@ -217,7 +217,7 @@ whether the proposed method CRL-VLA possesses better cross-task knowledge sharin
 7
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 1e-05 0.0001 0.001 0.01 0.1 Q
 GCV weight ( )
 0.90
@@ -317,7 +317,7 @@ In this work, we study continual learning for VLA models and identify the goal-c
 8
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 Building on this theoretical insight, we propose CRL-VLA, an asymmetric regularization framework realized through a dual-critic architecture with a novel goal-conditioned value formulation. Empirical results demonstrate that CRL-VLA effectively mitigates catastrophic forgetting while maintaining strong forward transfer, outperforming existing baselines. An important direction is extending CRL-VLA to more diverse and unstructured task streams, including partial observability and non-stationary language goals.
 References
 Abbes, I., Subbaraj, G., Riemer, M., Islah, N., Therien, B., Tabaru, T., Kingetsu, H., Chandar, S., and Rish, I. Revisiting replay and gradient alignment for continual pre-training of large language models.ArXiv, abs/2508.01908, 2025. doi: 10.48550/arxiv.2508.01908.
@@ -342,7 +342,7 @@ Li, Z. and Hoiem, D. Learning without forgetting.IEEE transactions on pattern an
 9
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 Liu, B., Zhu, Y., Gao, C., Feng, Y., Liu, Q., Zhu, Y., and Stone, P. Libero: Benchmarking knowledge transfer for lifelong robot learning.Advances in Neural Information Processing Systems, 36:44776–44791, 2023.
 Lopez-Paz, D. and Ranzato, M. Gradient episodic memory for continual learning.Advances in neural information processing systems, 30, 2017.
 Pan, C., Yang, X., Li, Y., Wei, W., Li, T., An, B., and Liang, J. A survey of continual reinforcement learning.arXiv preprint arXiv:2506.21872, 2025.
@@ -366,7 +366,7 @@ Zhou, Z., Zhu, Y., Zhu, M., Wen, J., Liu, N., Xu, Z., Meng, W., Peng, Y., Shen, 
 10
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 A. Theoretical Analysis and Proofs
 A.1. Preliminaries and Definitions
 Definition A.1(Mixture Occupancy Measures).Given a goal distribution p(g), we define the mixture occupancy measure as:
@@ -454,7 +454,7 @@ g
 11
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 Taking the expectation over g∼p old, applying Jensen’s inequality E[
 √
 X]≤
@@ -519,7 +519,7 @@ Proof. Since Aˆ is evaluated on trajectories collected by πnew (the visiting p
 12
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 A.4. Corollaries and Proofs: Controlling Advantage Magnitude
 In Theorem 4.1, the stability and plasticity bounds depend linearly on the advantage magnitude Mg(πnew). Here, we derive explicit bounds for Mg based on the critic’s approximation error (for old tasks) and the MC return range (for new tasks). These corollaries theoretically justify why minimizing critic error preserves stability and why bounding MC returns ensures safe plasticity.
 A.4.1. BOUNDS FOROLDTASKS(STABILITY)
@@ -551,7 +551,7 @@ Corollary A.5(MC Estimation Controls Plasticity).Assume the value functions are 
 13
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 Proof.Since the critics are trained on bounded returns, we have|V(s)| ≤G abs and|Q(s, a)| ≤G abs for all states visited.
 1. V-only path:Recall that the realized return satisfies Gt =r t +γG t+1. Rearranging for reward implies rt =G t −γG t+1, thus |rt| ≤ |Gt|+γ|G t+1| ≤(1 +γ)G abs. Substituting this reward bound and the value bound into the advantage definition:
 |Aˆ(s, a)| ≤ |r|+γ|V(s ′)|+|V(s)|
@@ -597,7 +597,7 @@ where:
 14
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 •L PPO ≈ −Jgk (πk): PPO objective maximizing new-task return withD new trust region;
 •L KL ∝D old: behavior cloning loss bounding old-task policy divergence;
 •L V
@@ -636,7 +636,7 @@ t =r t +γV(s t+1)−V(s t) denotes the TD error.
 15
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 B.2. Action-Value (Q-based) Implementation
 We extend the Dual-Critic Architecture and Goal-Conditioned Value Formulation detailed in the methodology to action-value functions. This extension applies the same principles of independent dimension management to Q(s, a, g), enabling precise control over stability and plasticity in the action-value space.
 Goal-Conditioned Action-Value FormulationConsistent with the value function design, we leverage the shared VisionLanguage Model’s embedding as the global state representation φ(s, g). To parameterize the action-value function Q(s, a, g), we concatenate the continuous action vector a with the language-grounded state embedding φ(s, g) before the Multi-Layer Perceptron processing. This joint encoding ensures that Q-values inherit the metric smoothness and semantic understanding from the pretrained VLM embedding space, addressing language-goal tracking issues while incorporating action information.
@@ -663,7 +663,7 @@ Specifically, we evaluate our method on a subset of theLIBERObenchmark suite, co
 16
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 Table 3.More performance comparison on the multi-task learning scenario. Specific task settings in Appendix C.3. ↑ denotes higher is better, while↓denotes lower is better. Thebestand second best results are highlighted accordingly.
 Method FAR(↑)BWT(↑)FT(↑)
 SL (Liu et al., 2023) 0.60 0.00 -0.70 MTL (Liu et al., 2023) 0.540.17-0.70 ER (Lopez-Paz & Ranzato, 2017) 0.52 -0.05-0.65 LWF (Li & Hoiem, 2017) 0.43 0.00 -0.65
@@ -693,7 +693,7 @@ C.2. Task-2 Benchmark
 17
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 Table 5.Ablation study on the effects of the LV
 MC loss coefficient and the LQ
 MC loss coefficient on performance and stability. All experiments are conducted on the Task-4 benchmark (Appendix C.4).
@@ -721,7 +721,7 @@ C.5. Baselines
 18
 
 
-CRL-VLA: Continual Vision–Language–Action Learning
+ CRL-VLA: Continual Vision–Language–Action Learning
 Table 7.Training hyperparameter configuration.
 Parameter Value
 General
