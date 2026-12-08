@@ -1,0 +1,712 @@
+Fast-RUA: Post-Training a Real-Time Robot-Use Agent
+RobotEra Team
+Project Page:https://roboterax.github.io/Fast-RUA Code Page:https://github.com/roboterax/Fast-RUA
+Post-training in Simulation
+Fast-RUA
+Efficient training Run in real time
+LIBERO RL Training Success (%)
+0
+25
+50
+75
+100
+0 30 75 150 225 RL step
+GPT-astra 80.6%
+88.76%
+74.4%
+PEAR (xhigh effort) PEAR + Harness (xhigh effort) PEAR + Harness + CoT Length Penalty Fast-RUA
+30× fewer
+Real-time
+RL GPU Hours
+PEAR ≈20k PEAR+Harness ≈3.2k Fast-RUA ≈0.7k
+Response time
+PEAR 14.6 s GPT-astra ≈10 s Fast-RUA <1 s
+Multimodality Capability
+Qwen-27B PEAR Fast-RUA
+0 50 100
+MMMU
+80.70 81.00 80.78
+RealWorld QA
+84.10 83.70 81.83
+ERQA
+68.50 66.50 64.25
+Accuracy (%)
+RoboLab success rate
+0 20 40 60 80
+π0.5 28.0%
+Cosmos3-Policy 36.8%
+PEAR 37.3%
+Fast-RUA-SFT 42.1%
+Fast-RUA 50.8%
+Success (%)
+......
+Tower of Hanoi Finish in ~200s
+Solve Equations Finish in ~20s
+Hand-over Finish in ~30s
+Classify Tubes Finish in ~100s
+......
+Deploy in Real World
+SFT
+Harness, Expert Data, Concise reasoning
+RL
+Figure 1.We aim to develop a robot-use agent that runs locally in real time while maintaining performance.To this end, we design a post-training pipeline that combines a harness to reduce the burden of spatial computation, supervised fine-tuning on expert traces with concise reasoning, and reinforcement learning in simulation environments. The overall pipeline requires substantially fewer computational resources than previous methods, making robot-use agent research more accessible to the broader community.
+Abstract
+Robot-use agents (RUAs) have demonstrated strong capabilities in robotic manipulation, yet two major barriers hinder their practical deployment: strong performance often relies on frontier proprietary models, and high inference latency can stretch the completion time of a single task to tens of minutes. As an initial effort toward locally deployable, real-time robot-use agents, we introduce Fast-RUA, an agent based on an open-source model. Our approach makes two key design choices. First, we observe that frontier models often perform extensive spatial reasoning and computation, including calculations involving camera intrinsics, extrinsics, and geometric relationships. We enable the model to directly
+Preprint. December 8, 2026.
+invoke 3D perception tools to reduce this burden. Second, while reasoning is critical for strong performance, lengthy reasoning traces introduce substantial latency. We train base model to reason concisely through supervised fine-tuning (SFT) on expert traces with concise reasoning, followed by reinforcement learning (RL) in simulated environments. Together, the tool harness and concise expert traces shorten rollouts, accelerating RL training, and enable the agent to make tool calls in less than one second. On LIBERO, the Fast-RUA achieved 88.76% after 30 RL updates in about 10 hours, above GPT-6 Astra’s 80.6% reference. On the held-out RoboLab benchmark, the base model achieves 20.0%, and LIBERO RL improves paired zero-shot success from 42.1% after SFT to 50.8%. Fast-RUA also operates zeroshot in real time on real-world tasks, including
+1
+arXiv:2612.06021v2 [cs.RO] 7 Dec 2026
+Fast‐RUA:对实时机器人使用智能体进行后训练
+RobotEra 团队
+项目主页:https://roboterax.github.io/Fast‐RUA 代码页面: https://github.com/roboterax/Fast‐RUA
+仿真中的后训练 Fast‐RUA
+高效训练 实时运行
+LIBERO 强化学习训练 成功率 (%)
+0
+25
+50
+75
+100
+0 30 75 150 225 RL 步
+GPT‐astra 80.6%
+88.76%
+74.4%
+PEAR(xhigh 强度) PEAR + Harness(xhigh 强度) PEAR + Harness + CoT 长度惩罚 Fast‐RUA
+30× 更少
+实时
+RL GPU 小时
+PEAR ≈20k PEAR+Harness ≈3.2k Fast‐RUA ≈0.7k
+响应时间
+PEAR 14.6 秒 GPT‐astra ≈10 s Fast‐RUA <1 s
+多模态能力
+Qwen‐27B PEAR Fast‐RUA
+0 50 100
+MMMU
+80.70 81.00 80.78
+真实世界
+QA
+84.10 83.70 81.83
+ERQA
+68.50 66.50 64.25
+准确率 (%)
+RoboLab 成功率
+0 20 40 60 80
+π0.5 28.0%
+Cosmos3‐Policy 36.8%
+PEAR 37.3%
+Fast‐RUA‐SFT 42.1%
+Fast‐RUA 50.8%
+成功率(%)
+......
+汉诺塔 在 ~200 秒内完成
+解方程 在 ~20 秒内完成
+交接 在 ~30 秒内完成
+对试管进行分类 在 ~100 秒内完成
+......
+部署于 真实世界
+SFT
+测试框架、专家数据、简洁推理
+RL
+图 1. 我们旨在开发一种能够在本地实时运行并保持性能的机器人使用智能体。为此,我们设计了一条后训练流水线,其中结合了用于减 轻空间计算负担的运行框架、在带有简洁推理的专家轨迹上进行监督微调,以及在仿真环境中的强化学习。整体流水线所需的计算资源远 少于先前方法,从而使更广泛社区更容易开展机器人使用智能体研究。
+摘要
+机器人使用智能体(RUA)已在机器人操作中展 现出强大能力,但两项主要障碍阻碍了其实际部 署:强大性能往往依赖前沿专有模型,而高推理 延迟可能使单个任务的完成时间延长至数十分钟。 作为迈向可本地部署、实时机器人使用智能体的 初步努力,我们提出 Fast‐RUA,一种基于开源 模型的智能体。我们的方法做出两项关键设计选 择。首先,我们观察到前沿模型通常会执行大量 空间推理与计算,包括涉及相机内参、外参和几 何关系的计算。我们使模型能够直接
+预印本。2026年12月8日。
+调用 3D 感知工具来减轻这一负担。其次,尽管 推理对于优异表现至关重要,冗长的推理轨迹会 带来显著延迟。我们通过对带有简洁推理的专家 轨迹进行监督微调(SFT),训练基础模型进行 简洁推理,随后在模拟环境中进行强化学习( RL)。工具框架与简洁专家轨迹共同缩短了轨迹 采样过程,加速了 RL 训练,并使智能体能够在 不到一秒内完成工具调用。在 LIBERO 上, Fast‐RUA 在约 10 小时内经过 30 次 RL 更新后 达到 88.76%,高于 GPT‐6 Astra 的 80.6% 参考 成绩。在留出的 RoboLab 基准上,基础模型达 到 20.0%,而 LIBERO RL 将配对零样本成功率 从 SFT 后的 42.1% 提升至 50.8%。Fast‐RUA 还 能在真实世界任务上以零样本方式实时运行,包 括
+1
+arXiv:2612.06021v2 [cs.RO] 7 Dec 2026
+
+
+Fast-RUA: Post-Training a Real-Time Robot-Use Agent
+long-horizon tasks such as the Tower of Hanoi and classification, as well as reasoning-intensive tasks such as writing answers to math equations.
+1. Introduction
+Robot-use agents (RUAs) have emerged as a promising approach to general-purpose robot control (Zhang et al., 2026a). Rather than relying on a model explicitly trained as a robot policy, RUAs use vision-language models (VLMs) to interpret current and past visual observations, assess task progress, and directly control robot actions, such as endeffector movements (Galbot Team et al.,2026). Prior studies have demonstrated that RUAs built on frontier models, such as GPT-6 Astra (OpenAI,2026) and Claude Fable 5.2 (Anthropic,2026;Yang et al.,2026a;Tang et al.,2026), exhibit exceptional capabilities on quasi-static manipulation tasks, outperforming vision-language-action models (VLAs) (Black et al.,2024;Physical Intelligence et al., 2025b;a;NVIDIA et al.,2025) and world action models (WAMs) (Ye et al.,2026;Guo et al.,2026), even after domain-specific fine-tuning.
+Despite this progress, significant barriers remain to deploying RUAs in real-world manipulation settings. First, these capabilities appear to exist only in frontier proprietary models, which are accessible only through costly API calls. Second, their extensive reasoning introduces substantial latency, causing even a single tabletop task to take tens of minutes (Yang et al.,2026a).
+Recently, PEAR (Tang et al.,2026) demonstrated that robotuse reinforcement learning (RURL) can improve the robotuse capabilities of open-source models. However, it also can be computationally heavy: as reported in the paper, a full PEAR run is estimated to require 30,000 H100-equivalent GPU-hours. Its performance also depends heavily on long reasoning sequences spanning thousands of tokens, resulting in multi-second response times at deployment; moreover, simply lowering reasoning effort at test time drops PEAR’s LIBERO success rate from 74.4% to 21.9% (Tang et al., 2026). Consequently, pure long-CoT RURL remains expensive to reproduce and too slow for responsive real-world interaction.
+In this paper, we propose Fast-RUA, a locally deployable robot-use agent that operates in real time (Figure1). Because open-source models perform poorly as native robotuse agents (Yang et al.,2026a), we begin by examining frontier models to identify missing capabilities. We observe that frontier models frequently write code to recover spatial information from visual observations using camera matrices, two-camera triangulation, and ray-plane intersection. Building on prior tool-harness designs (Huang et al.,2023; Lee et al.,2026;Yuan et al.,2026;Liu et al.,2026a), we
+introduce a harness with dedicated 3D perception tools to support scene understanding. These tools alone substantially improve the base Qwen model (Qwen Team,2026) across multiple benchmarks. For example, its zero-shot success rate on RoboLab-120 rises from 5.4% (Tang et al.,2026) to 20.0% (Figure4).
+Despite these gains, the base model still struggles to coordinate tool use and repeatedly gets stuck on multi-step tasks. Reinforcement learning (RL) with extensive reasoning offers a potential solution, but requires computationally expensive rollouts (Tang et al.,2026) and is constrained by the base model’s initial behavioral repertoire. We therefore first apply supervised fine-tuning (SFT) to teach foundational robot-use behaviors using data collected in publicly available simulation environments. To reduce response latency, we fine-tune Qwen on expert traces whose plans are condensed into concise sentences paired with tool calls. Each response contains roughly 100–300 tokens and can be generated in less than one second. We supervise these concise responses after an empty thinking block in the nonthinking output format. To mitigate catastrophic forgetting, we jointly train on general visual question answering (VQA) data paired with the base model’s reasoning outputs with thinking enabled.
+We then apply RL to the SFT model. The harness and SFT provide a strong starting point for RL, while concise reasoning substantially accelerates rollouts, reducing RL GPU-hour consumption by roughly 30× compared with PEAR. On LIBERO (Liu et al.,2023), Fast-RUA reaches a training success rate of 88.76% after 30 RL updates in about 10 hours, above GPT-6 Astra’s 80.6% reference (Tang et al., 2026). On the held-out RoboLab benchmark (Yang et al., 2026b), SFT improves the harness-equipped base model’s zero-shot success rate from 20.0% to 42.1%, and subsequent RL on LIBERO further increases it to 50.8%. With response times below one second, Fast-RUA performs long-horizon real-world manipulation at speeds comparable to human teleoperators. Here, real-time operation refers to the agent’s decision latency, while physical motion is executed by the robot’s controller.
+In summary, our contributions are threefold:
+• We introduce Fast-RUA, a robot-use agent thatruns locally in real time while retaining the base model’s general capabilities.
+• We developan efficient post-training pipeline for RUAsthat combines a dedicated 3D perception harness, SFT on concise expert traces with VQA cotraining, and simulation-based RL, substantially lowering the compute barrier for RUA research.
+• We evaluate Fast-RUA on LIBERO, held-out RoboLab tasks, and long-horizon real-world manipulation, demonstratingimproved task success and practical
+2
+Fast‐RUA:对实时机器人使用智能体进行后训练
+长时程任务,例如汉诺塔和分类,以及推理密集 型任务,例如为数学方程写出答案。
+1. 引言
+机器人使用智能体(RUA)已成为通用机器人控制的一种 有前景的方法(Zhang 等,2026a)。RUA 不依赖于一个 被显式训练为机器人策略的模型,而是使用视觉‐语言模型 (VLM)来解释当前和过去的视觉观测、评估任务进展, 并直接控制机器人动作,例如末端执行器运动(Galbot Team 等,2026)。先前研究表明,基于前沿模型构建的 RUA,例如 GPT‐6 Astra(OpenAI,2026)和 Claude Fable 5.2(Anthropic,2026;Yang 等,2026a; Tang 等,2026),在准静态操作任务上表现出卓越能力, 即使经过领域特定微调后,仍优于视觉‐语言‐动作模型( VLA)(Black 等,2024;Physical Intelligence 等, 2025b;2025a;NVIDIA 等,2025)和世界动作模型( WAM)(Ye 等,2026;Guo 等,2026)。
+尽管取得了这些进展,在真实世界操作场景中部署 RUA 仍 存在显著障碍。首先,这些能力似乎只存在于前沿的专有模 型中,而这些模型只能通过昂贵的 API 调用使用。其次, 其大量推理会引入显著延迟,导致即使是一个桌面任务也要 花费数十分钟(Yang et al., 2026a)。
+最近,PEAR(Tang et al., 2026)证明,机器人使用强化 学习(RURL)可以提升开源模型的机器人使用能力。然而, 它的计算开销也可能很大:正如论文中所述,完整运行一次 PEAR 估计需要 30,000 H100 等效 GPU 小时。其性能还在 很大程度上依赖于跨度达数千 token 的长推理序列,导致 部署时响应时间达到数秒;此外,仅在测试时降低推理力度, 就会使 PEAR 在 LIBERO 上的成功率从 74.4% 降到 21.9% (Tang et al., 2026)。因此,纯长 CoT 的 RURL 仍然复 现成本高昂,并且对于需要实时响应的真实世界交互来说太 慢。
+在本文中,我们提出 Fast‐RUA,一种可本地部署且能实时 运行的机器人使用智能体(图 1)。由于开源模型作为原生 机器人使用智能体表现不佳(Yang et al., 2026a),我们 首先考察前沿模型,以识别其缺失的能力。我们观察到,前 沿模型经常编写代码,利用相机矩阵、双相机三角测量和射 线‐平面相交,从视觉观测中恢复空间信息。基于先前的工 具框架设计(Huang et al., 2023; Lee et al., 2026; Yuan et al., 2026; Liu et al., 2026a),我们
+引入一套带有专用 3D 感知工具的工具框架,以支持场景理 解。仅这些工具就能在多个基准上显著提升基础 Qwen 模 型(Qwen Team, 2026)。例如,其在 RoboLab‐120 上 的零样本成功率从 5.4%(Tang et al., 2026)升至 20.0% (图 4)。
+尽管取得了这些进展,基础模型仍难以协调工具使用,并会 反复卡在多步任务上。具备大量推理的强化学习(RL)是 一种潜在解决方案,但需要计算成本高昂的 rollout,并且 受限于基础模型初始的行为能力范围。因此,我们首先应用 监督微调(SFT),利用在公开仿真环境中采集的数据,教 授基础性的机器人使用行为。为降低响应延迟,我们在专家 轨迹上微调 Qwen,这些轨迹中的计划被压缩为简洁句子并 与工具调用配对。每个响应包含约 100–300 个 token,可 在不到一秒内生成。我们在非思考输出格式中,于空思考块 之后监督这些简洁响应。为缓解灾难性遗忘,我们将通用视 觉问答(VQA)数据与基础模型在启用思考时生成的推理输 出配对,进行联合训练。
+随后,我们对 SFT 模型应用 RL。执行框架与 SFT 为 RL 提 供了强有力的起点,而简洁推理大幅加速了采样推演,使 RL 的 GPU 小时消耗与 PEAR 相比约减少 30×。在 LIBERO(Liu et al., 2023)上,Fast‐RUA 在约 10 小时 内经过 30 次 RL 更新后达到 88.76% 的训练成功率,高于 GPT‐6 Astra 的 80.6% 参考值(Tang et al., 2026)。在 留出的 RoboLab 基准(Yang et al., 2026b)上,SFT 将 配备执行框架的基础模型零样本成功率从 20.0% 提升至 42.1%,随后在 LIBERO 上的 RL 进一步提升至 50.8%。 Fast‐RUA 的响应时间低于一秒,能够以与人类遥操作员相 当的速度执行长时程真实世界操作。这里的实时操作指智能 体的决策延迟,而物理运动由机器人控制器执行。
+综上所述,我们的贡献有三个方面:
+• 我们提出了 Fast‐RUA,这是一种可在本地实时运行的 机器人使用智能体,同时保留基础模型的通用能力。
+• 我们为 RUA 开发了一套高效的后训练流程,它结合了 专用的 3D 感知测试框架、在简洁专家轨迹上进行的 SFT 与 VQA 协同训练,以及基于仿真的 RL,从而大幅 降低了 RUA 研究的计算门槛。
+• 我们在 LIBERO、留出的 Robo‐Lab 任务以及长时程 真实世界操作任务上评估 Fast‐RUA,展示了任务成功率 的提升和实用性
+2
+
+
+Fast-RUA: Post-Training a Real-Time Robot-Use Agent
+Harness
+{}
+Instruction ···
+Round t
+Obs Feedback
+{}
+Tool call
+{}
+Tool call Env
+Supervised
+Round t+1
+Obs Feedback
+{}
+Tool call
+{}
+Tool call Env
+Supervised
+Round t+2
+Obs Feedback
+{}
+Tool call
+{}
+Tool call Env
+Supervised
+···
+Robot use agent (RUA)
+RUA input:
+RUA output:
+Figure 2.Input and output of robot-use agent.At each round, the model receives new observations and feedback from previous tool calls, then generates the next tool-call block. Each round is appended to the context, enabling the model to reuse the KV cache.
+execution speed.
+2. Related Works
+2.1. Robot-Use Agents
+End-to-end visuomotor policies such as VLAs (Black et al., 2024;Physical Intelligence et al.,2025b;a;NVIDIA et al., 2025) and WAMs (Ye et al.,2026;Guo et al.,2026) execute rapidly, yet depend heavily on domain-specific robot data and struggle to generalize to unseen tasks or layouts. Robotuse agents (RUAs) instead leverage VLMs to interpret observations, track progress, and command robot actions directly (Zhang et al.,2026a;Galbot Team et al.,2026). Frontier proprietary models such as GPT-6 Astra (OpenAI,2026) and Claude Fable 5.2 (Anthropic,2026) achieve strong zeroshot manipulation (Yang et al.,2026a;Chen et al.,2026), but rely on closed APIs and lengthy deliberation that can stretch a single task to tens of minutes.
+Prior works improve spatial grounding via code-based policies and reusable libraries (Liang et al.,2022;Hu et al., 2026;Fu et al.,2026), or through perception and robotuse harnesses (Huang et al.,2023;Lee et al.,2026;Huang et al.,2026;Chu et al.,2026;Yang et al.,2026c;Lu et al., 2026;Zhang et al.,2026b;Si et al.,2026;Liu et al.,2026a; Fan et al.,2026). Notably, uni-robot-agent (Yuan et al., 2026) demonstrates that a unified harness can enable competitive zero-shot manipulation with open-weight models, without privileged simulator inputs or robot-specific finetuning. PEAR (Tang et al.,2026) trains open-weight VLMs via tool-free simulation RL, incurring tens of thousands of GPU-hours and high chain-of-thought latency, while recent and concurrent harness-based post-training works (Fu et al., 2026;Si et al.,2026;Liu et al.,2026b;Pikus et al.,2026) still retain lengthy deliberation. In contrast, Fast-RUA pairs dedicated 3D perception tools with concise-thinking SFT and simulation RL, cutting RL compute by over an order of magnitude with sub-second local latency.
+2.2. Agentic Post-Training with SFT and RL
+Multi-turn post-training combining SFT with online RL has driven rapid progress in computer-use and GUI agents
+across benchmarks such as OSWorld (Xie et al.,2024) and WebArena (Zhou et al.,2024), including DigiRL (Bai et al., 2024), WebRL (Qi et al.,2025), and UI-TARS-2 (Wang et al.,2025). Group-based verifiable-reward RL such as GRPO (Shao et al.,2024;Guo et al.,2025;Yu et al.,2025) has likewise become standard for scaling reasoning, with recent studies highlighting a complementary trade-off: SFT efficiently teaches structured behaviors but risks memorization and forgetting, whereas online RL improves out-ofdistribution generalization (Chu et al.,2025;Shenfeld et al., 2026).
+Embodied control, however, faces a sharp speed–accuracy dilemma: long thinking traces inflate RL rollout cost and deployment latency, yet simply reducing test-time reasoning effort severely hurts task success (Tang et al.,2026). While length penalties and budget control mitigate overthinking in text reasoning (Kimi Team et al.,2025;Luo et al.,2025; Aggarwal & Welleck,2025), applying a chain-of-thought length penalty directly during manipulation RL still converges slowly in our ablations. Fast-RUA resolves this tradeoff by offloading spatial math to 3D perception tools, using non-thinking SFT (co-trained with thinking-enabled VQA to preserve multimodal skills) to instill concise tool calls upfront, and scaling generalization via fast simulation RL.
+3. Method
+We post-train Fast-RUA, a robot-use agent built on Qwen3.827B (Qwen Team,2026), using simulated robot interactions and deploy it on a physical robot (Figure3). In both settings, the agent interacts with the robot through a harness that executes Python code and carries observations and execution feedback from one decision to the next. For supervised finetuning (SFT), we combine expert demonstrations collected in four simulators with visual question answering examples. The demonstrations teach the model to generate concise responses containing executable Python code. We then apply online reinforcement learning (RL) in LIBERO, using task completion as the reward for the agent’s own rollouts.
+3
+Fast‐RUA:对实时机器人使用智能体进行后训练
+测试框架
+{}
+指令
+···
+第t轮
+Obs 反馈
+{}
+工具调用
+{}
+工具调用 Env
+监督
+第 t+1 轮
+Obs 反馈
+{}
+工具调用
+{}
+工具调用 Env
+监督
+第 t+2 轮
+Obs 反馈
+{}
+工具调用
+{}
+工具调用 Env
+有监督
+···
+机器人使用智能体(RUA)
+RUA 输入:
+RUA 输出:
+图 2. 机器人使用智能体的输入与输出。每一轮中,模型接收新的观测以及来自先前工具调用的反馈,然后生成下一个工具调用块。每一轮 都会追加到上下文中,使模型能够复用 KV 缓存。
+执行速度。
+2. 相关工作
+2.1. 机器人使用智能体
+端到端视觉运动策略(如 VLA(Black et al., 2024; Physical Intelligence et al., 2025b;a; NVIDIA et al., 2025) 和 WAM(Ye et al., 2026; Guo et al., 2026))执行迅速,却 严重依赖特定领域的机器人数据,并且难以泛化到未见过的任 务或布局。机器人使用智能体(RUA)则利用 VLM 来解读观 测、跟踪进度并直接指挥机器人动作(Zhang et al., 2026a; Galbot Team et al., 2026)。GPT‐6 Astra(OpenAI, 2026) 和 Claude Fable 5.2(Anthropic, 2026)等前沿专有模型实 现了强大的零样本操作能力(Yang et al., 2026a; Chen et al., 2026),但依赖封闭 API 和冗长的思考过程,可能使单个 任务延长到数十分钟。
+先前工作通过基于代码的策略和可复用库(Liang et al., 2022; Hu et al., 2026; Fu et al., 2026),或通过感知与机 器人使用执行框架(Huang et al., 2023; Lee et al., 2026; Huang et al., 2026; Chu et al., 2026; Yang et al., 2026c; Lu et al., 2026; Zhang et al., 2026b; Si et al., 2026; Liu et al., 2026a; Fan et al., 2026)来改进空间定 位。值得注意的是,uni‐robot‐agent(Yuan et al., 2026)表明,统一执行框架能够使开放权重模型实现具有竞 争力的零样本操作,而无需特权仿真器输入或针对特定机器 人的微调。PEAR(Tang et al., 2026)通过无工具仿真强 化学习训练开放权重 VLM,耗费数万 GPU 小时并产生较 高的思维链延迟,而近期及同期基于执行框架的后训练工作 (Fu et al., 2026; Si et al., 2026; Liu et al., 2026b; Pikus et al., 2026)仍保留冗长的推理过程。相比之下, Fast‐RUA 将专用的 3D 感知工具与简洁思考的 SFT 及仿真 强化学习相结合,将强化学习计算量降低一个数量级以上, 并实现亚秒级本地延迟。
+2.2. 使用 SFT 与 R 的智能体后训练 L
+将 SFT 与在线 RL 相结合的多轮后训练,推动了计算机使 用智能体和 GUI 智能体的快速进展
+在 OSWorld(Xie et al., 2024)和 WebArena(Zhou et al., 2024)等基准上,包括 DigiRL(Bai et al., 2024)、 WebRL(Qi et al., 2025)和 UI‐TARS‐2(Wang et al., 2025)。基于分组的可验证奖励 RL(如 GRPO(Shao et al., 2024;Guo et al., 2025;Yu et al., 2025))同样已成 为扩展推理的标准方法,近期研究强调了一种互补的权衡: SFT 能高效教授结构化行为,但存在记忆化和遗忘的风险, 而在线 RL 则能提升分布外泛化能力(Chu et al., 2025; Shenfeld et al., 2026)。
+然而,具身控制面临严峻的速度—精度困境:冗长的思考轨 迹会抬高 RL rollout 成本并增加部署延迟,但仅仅降低测 试时推理投入又会严重损害任务成功率(Tang et al., 2026)。尽管长度惩罚和预算控制可以缓解文本推理中的过 度思考(Kimi Team et al., 2025; Luo et al., 2025; Aggarwal & Welleck, 2025),但在我们的消融实验中, 直接在操作任务 RL 期间施加思维链长度惩罚仍然收敛缓慢。 Fast‐RUA 通过将空间数学运算卸载到 3D 感知工具、使用 非思考式 SFT(与支持思考的 VQA 联合训练以保留多模态 能力)在一开始就灌输简洁的工具调用,并通过快速仿真 RL 扩展泛化能力,从而解决了这一权衡问题。
+3. 方法
+我们使用模拟机器人交互对 Fast‐RUA 进行后训练,并在实 体机器人上部署;Fast‐RUA 是一个基于 Qwen3.8‐ 27B (Qwen Team, 2026)构建的机器人使用智能体(图 3)。 在这两种设置中,智能体都通过一个执行 Python 代码并在 相邻决策之间传递观测和执行反馈的执行框架(harness) 与机器人交互。对于监督微调(SFT),我们将四个模拟器 中收集的专家演示与视觉问答示例相结合。这些演示教会模 型生成包含可执行 Python 代码的简洁回复。随后,我们在 LIBERO 中应用在线强化学习(RL),将任务完成情况作 为智能体自身 rollout 的奖励。
+3
+
+
+Fast-RUA: Post-Training a Real-Time Robot-Use Agent
+Training in simulation
+Read 9−2 Grasp the 7 Fill the blank
+Shared Python session
+[1] seven = robot.measure(('head', (380,272))) pad = robot.measure(('head', (392,204))) [3] seven=robot.measure(seven)
+[4] if m.ok: g=robot.gripper('right','close'); print(g)
+[11] if m.ok: print(robot.gripper('right','open')) print(robot.home())
+Agent post-training
+SFT Robot demonstrations and VQA
+Input context Supervised target
+Robot history Code + optional text
+Image + question Reasoning + answer
+RL Train on groups with mixed outcomes
+Success 1 Positive advantage
+Failure 0 Negative advantage
+Policy tokens share one advantage per rollout.
+Real-world deployment
+RGB-D views + tool feedback
+Arm and gripper commands
+Fast-RUA agent Local inference
+Figure 3.Post-training and deployment of the Fast-RUA agent.We collect expert trajectories in simulation and combine them with visual question answering examples for supervised fine-tuning. In the RoboDojo example at left, the expert places the digit 7 to complete
+9−2 = 7 . Online RL uses the agent’s own LIBERO rollouts. On a physical Franka Research 3, the agent solves √x+ 1 = 3 and writes the missing4with a marker (Figure6A).
+3.1. Harness for Robot-Use Agents
+As in CodeAct (Wang et al.,2024), the agent acts on its environment by writing executable Python. A single call can read the gripper pose, compute a target relative to it, and move the arm to that target. The harness opens a fresh Python session for each episode and supplies the task instruction and initial camera views as part of the model’s initial context H0. At turn k, the model generates a reply ak containing one or more Python calls and optional text. Let Sk denote the state of the robot environment and the Python session before these calls run. Figure2illustrates how each Python call and its feedback enter the context for the next turn. We formalize this interaction as follows.
+ak ∼p θ(· |H k),
+(Sk+1, ok+1)←Exec(S k,calls(a k)),
+Hk+1 = Update(Hk, ak, ok+1).
+(1)
+Here calls(ak) is the ordered sequence of Python calls in the reply. The harness executes them in the current session and returns feedback ok+1, which can include printed output, the value of the last expression, an execution error, or requested camera views. In simulation, the loop ends when the environment terminates or the rollout exhausts its budget.
+For the next turn, Update adds the reply and its feedback to the model’s context in chronological order. During demonstration collection, the harness keeps the initial views and replaces the oldest subsequent images with text placeholders when the image budget is exceeded. Earlier calls and their textual results remain available. The Python session retains variables and functions across calls, so a later motion command can refer to a previously measured object pose by name.
+Through the Python session, the agent can inspect camera views, read the arm and gripper state, localize objects, and command motions and grasps. For localization, robot.find returns candidate masks for an object specified by description or image location. Given a mask or image location, robot.measure estimates the object’s center and dimensions from depth points when available, or from silhouettes and camera geometry in RGB-only environments. In Figure3, the teacher measures both the 6 tile and the empty pad. After moving closer, it passes the stored tile estimate back to robot.measure to refine the grasp location. On the physical Franka Research 3, the agent can request a fresh view from either the external or the wrist-mounted RGB-D camera between arm and gripper commands.
+3.2. Supervised Fine-Tuning
+To collect demonstrations, we give the teacher model, GPT6 Astra, access to the same harness in simulation. We select successful trajectories offline using the simulator’s terminal verdict and exclude that verdict from the interaction history. Each turn of a retained trajectory gives one training pair (Hk, ak) in the notation of Eq. (1). The target ak is the teacher’s Python call and any accompanying text, encoded in the student’s deployment format with thinking disabled.
+To preserve general visual reasoning, we also train on visual question answering (VQA) examples from FineVision (Wiedmann et al.,2025) and the LLaVA-OneVision-1.5 instruction data (An et al.,2025). The questions cover spatial relations, diagram interpretation, and chart reading. For each image and question, the target is the base model’s full response generated with thinking enabled, including its reasoning and final answer.
+4
+Fast‐RUA:后训练一个实时机器人使用智能体
+仿真训练
+读取 9 − 2 抓取 7 填空
+共享 Python 会话
+[1] seven = robot.measure(('head', (380,272))) pad = robot.measure(('head', (392,204))) [3] seven=robot.measure(seven)
+[4] if m.ok: g=robot.gripper('right','close'); print(g)
+[11] if m.ok: print(robot.gripper('right','open')) print(robot.home())
+智能体后训练
+SFT 机器人演示与 VQA
+输入上下文 监督目标
+机器人历史记录 代码 + 可选文本
+图像 +问题 推理 + 答案
+RL 在结果混合的组上进行训练
+成功 1 正优势
+失败 0 负优势
+每次 rollout 中,策略 token 共享同一个优势值。
+真实世界部署
+RGB‐D 视图 + 工具反馈
+机械臂与夹爪 指令
+Fast‐RUA 智能体 本地推理
+图 3. Fast‐RUA 智能体的后训练与部署。我们在仿真中收集专家轨迹,并将其与视觉问答示例结合用于监督微调。在左侧的 RoboDojo 示例中,专家放置数字 7 以完成 9 − 2 = 7。在线强化学习使用智能体自身的 LIBERO 采样轨迹。在实体 Franka Research 3 上,智能体
+求解 √x + 1 = 3 ,并用马克笔写出缺失的 4(图 6A)。
+3.1. 机器人使用智能体的运行框架
+与 CodeAct(Wang et al., 2024)中一样,智能体通过编 写可执行 Python 代码来作用于其环境。单次调用可以读取 夹爪位姿,计算相对于该位姿的目标,并将机械臂移动到该 目标。执行框架会为每个回合(episode)打开一个全新的 Python 会话,并将任务指令和初始相机视图作为模型初始 上下文 H0 的一部分提供给模型。在第 k 轮,模型生成回复 ak,其中包含一个或多个 Python 调用以及可选文本。令 Sk 表示这些调用运行之前的机器人环境和 Python 会话状 态。图 2 展示了每次 Python 调用及其反馈如何进入下一轮 的上下文。我们将这种交互形式化如下。
+ak ∼ pθ(· | Hk),
+(Sk+1, ok+1) ← Exec(Sk, calls(ak)),
+Hk+1 = Update(Hk, ak, ok+1).
+(1)
+此处 calls(ak) 是回复中按顺序排列的 Python 调用序列。 运行框架会在当前会话中执行这些调用,并返回反馈 ok+1, 其中可包括打印输出、最后一个表达式的值、执行错误或请 求的相机视图。在仿真中,当环境终止或轨迹采样耗尽预算 时,循环结束。
+在下一轮中,Update 会按时间顺序将回复及其反馈添加到 模型的上下文中。在演示数据收集期间,运行框架会保留初 始视图,并在超出图像预算时用文本占位符替换最早的后续 图像。先前的调用及其文本结果仍可访问。Python 会话会 在各次调用之间保留变量和函数,因此后续的运动命令可以 按名称引用先前测量得到的物体位姿。
+通过 Python 会话,智能体可以检查相机视图、读取机械臂 和夹爪状态、定位物体,并下达运动与抓取命令。对于定位, robot.find 会返回根据描述或图像位置指定的物体的候选掩 码。给定掩码或图像位置后,robot.measure 会在深度点 可用时根据深度点估计物体的中心和尺寸;在仅使用 RGB 的环境中,则根据轮廓和相机几何进行估计。在图 3 中,教 师测量了 6 号瓦片和空垫。靠近后,它将存储的瓦片估计结 果传回 robot.measure,以细化抓取位置。在实体 Franka Research 3 上,智能体可在机械臂和夹爪命令之间, 从外部 RGB‐D 相机或腕部安装的 RGB‐D 相机请求新视图。
+3.2. 监督微调
+为了收集示范,我们在模拟环境中让教师模型 GPT‐ 6 Astra 访问相同的执行框架。我们使用模拟器的最终判定结 果离线选择成功轨迹,并将该判定结果从交互历史中排除。 在式 (1) 的记号下,保留轨迹的每一轮都会给出一个训练对 (Hk, ak)。目标 ak 是教师的 Python 调用及任何附带文本, 并在禁用思考的情况下按学生的部署格式进行编码。
+为保持通用的视觉推理能力,我们还使用来自 Fine Vision(Wiedmann et al., 2025)和 LLaVA‐OneVision‐1.5 指令数据(An et al., 2025)的视 觉问答(VQA)样本进行训练。问题涵盖空间关系、示意图 解读和图表阅读。对于每张图像和每个问题,目标是基座模 型在启用思考(thinking)时生成的完整回复,包括其推理 过程和最终答案。
+4
+
+
+Fast-RUA: Post-Training a Real-Time Robot-Use Agent
+We sample equal numbers of robot-use and VQA examples. For the two sources S={robot,VQA} , let Ts index the target tokens from source s in the current update. For token yt, ht contains the input and preceding response tokens from the same example. We minimize
+LSFT(θ) =− 1
+2
+X
+s∈S
+1 |Ts|
+X
+t∈Ts
+logp θ(yt |h t).(2)
+Normalizing within each source gives the two tasks equal weight even when VQA responses are longer than robot-use responses.
+3.3. Online Reinforcement Learning
+We initialize the policy from the supervised checkpoint and collect rollouts across the four LIBERO task suites (Liu et al.,2023). With thinking disabled, the agent chooses its own Python calls based on the observations and execution feedback it receives. The simulator assigns each episode i a single terminal reward Ri, equal to 1 for task completion and 0 otherwise.
+For each sampled task and initial state, we collect a group g of eight rollouts. We retain groups containing both successes and failures for the policy update (Yu et al.,2025). Groups with identical outcomes provide no relative reward signal. When all eight rollouts succeed, we sample that initial state less frequently in subsequent updates.
+We use Group Relative Policy Optimization (GRPO) (Shao et al.,2024). Let R ̄g and σg be the mean and sample standard deviation of the terminal rewards in a retained group. For episodei∈g, the advantage at token positiontis
+Ai,t =m i,t
+Ri − R ̄g
+σg +ε ,(3)
+where ε= 10 −6. The mask mi,t is 1 for tokens generated by the policy and 0 elsewhere. Across all turns, Python calls and any accompanying text therefore share the episode’s advantage. Tool outputs and camera observations serve as context for subsequent calls.
+4. Experiments
+We design our experiments to answer the following questions:
+1. How do the 3D harness, concise-reasoning SFT, and simulation RL in our post-training pipeline improve robot-use performance and generalization while retaining general multimodal capabilities?
+2. Compared with prior methods, can Fast-RUA substantially reduce training compute and achieve real-time inference latency without compromising task performance?
+3. Can a purely simulation-trained Fast-RUA transfer zero-shot to unseen, long-horizon manipulation tasks on a real robot?
+4.1. Supervised Fine-Tuning on Simulation Trajectories
+Expert Trajectory Collection.We first build a generalpurpose harness for robot-use agents, similar to that in Hexashell (Gao et al.,2026). The harness provides general motion and perception tools, such asgoto,look,find, and measure. Its perception tools support spatial reasoning by estimating object positions and geometric relationships using depth information, two-camera triangulation, and ray–plane intersection. At each decision step, the agent generates a code snippet that can combine multiple tool calls. The code is executed sequentially, and execution feedback is returned to the model. We also instruct the expert model to provide concise reasoning before each code block.
+Using this harness, we collect expert demonstrations with GPT-6 Astra from several public simulation environments: RoboDojo (Chen et al.,2026), LIBERO-PRO (Zhou et al., 2025), RoboTwin 2.0 (Chen et al.,2025), and RoboCasa (Nasiriany et al.,2026). The resulting dataset contains 2,793 trajectories spanning 306 task settings, yielding 33,932 supervised decision steps.
+Supervise Finetuning under Non-thinking Mode.We use the collected expert trajectories to fine-tune Qwen3.827B (Qwen Team,2026). Because the concise expert reasoning differs substantially from the model’s original reasoning traces in thinking mode, we fine-tune the model in non-thinking mode. Specifically, we apply supervision only to tokens after the empty thinking block, with each target response consisting of concise reasoning followed by executable code.
+Co-training with General VQA Data.To preserve the model’s general capabilities, we jointly train on general visual question answering (VQA) data. We construct this dataset by prompting the base Qwen model to answer diverse visual questions at varying levels of reasoning effort, retaining its reasoning traces and answers as training targets. This co-training strategy helps preserve general multimodal understanding: after SFT, performance declines by less than 3%, as shown in Table1.
+General Pickup on RoboDojo (In-Domain Evaluation). After SFT, we evaluate the model on in-domain tasks with new initial layouts. In the General Pickup task from RoboDojo (Chen et al.,2026), a dual-arm robot must lift a designated object. Following SFT across multiple simulation environments, Fast-RUA succeeds on 45 of 50 layouts (90.0%) and achieves the same success rate on the subset of layouts unseen during SFT (36/40). For comparison, PEAR (Tang et al.,2026) reports a success rate of 71.2% on this task after RL training on two RoboDojo tasks, including
+5
+Fast‐RUA:对实时机器人使用智能体进行后训练
+我们从机器人使用和 VQA 示例中采样相同数量的样本。对 于两个来源 S = {robot,VQA},令 Ts 表示当前更新中来 自来源 s 的目标 token 的索引。对于 tokenyt, ht 包含来 自同一示例的输入和前置响应 token。我们最小化
+LSFT(θ) = − 1
+2
+X
+s∈S
+1 |Ts|
+X
+t∈Ts
+log pθ(yt | ht). (2)
+在每个来源内部进行归一化,使得即使 VQA 响应比机器人 使用响应更长,这两个任务仍具有相同权重。
+3.3. 在线强化学习
+我们从监督检查点初始化策略,并在四个 LIBERO 任务套 件(Liu et al., 2023)中收集轨迹。在禁用思考的情况下, 智能体根据其收到的观测和执行反馈自行选择 Python 调用。 仿真器为每个回合 i分配单个终止奖励 Ri,任务完成时为 1,否则为 0。
+对于每个采样的任务和初始状态,我们收集一组 g,其中包 含八条轨迹。我们保留同时包含成功和失败的组用于策略更 新(Yu et al., 2025)。结果完全相同的组不提供相对奖励 信号。当八条轨迹全部成功时,我们在后续更新中降低对该 初始状态的采样频率。
+我们使用组相对策略优化(Group Relative Policy Optimization, GRPO)(Shao ̄et al., 2024)。令 Rg 和 σg 分别为保留组中终止奖励的均值和样本标准差。对于回合 i ∈ g, 在 token 位置 t 处的优势为
+Ai,t = mi,t
+Ri − R ̄g
+σg + ε , (3)
+其中 ε = 10−6。掩码 mi,t 对于由策略生成的 token 为 1, 其他位置为 0。在所有轮次中,Python 调用以及任何附带 文本因此都共享该回合的优势。工具输出和摄像头观测作为 后续调用的上下文。
+4. 实验
+我们设计实验以回答以下问题:
+1. 我们后训练流程中的 3D 执行框架、简洁推理 SFT 和仿 真 RL 如何在保留通用多模态能力的同时,提升机器人使 用性能与泛化能力?
+2. 与现有方法相比,Fast‐RUA 能否在不影响任务性能的 情况下,大幅减少训练计算量并实现实时推理延迟?
+3. 仅通过仿真训练的 Fast‐RUA 能否零样本迁移到真实 机器人上未见过的长时程操作任务?
+4.1. 基于仿真轨迹的监督微调
+专家轨迹收集。我们首先为机器人使用智能体构建一个通用 执行框架,类似于 Hexashell(Gao et al., 2026)中的框 架。该框架提供通用的运动与感知工具,例如 goto、look、 find 和 measure。其感知工具通过利用深度信息、双相机 三角测量和射线–平面相交来估计物体位置和几何关系,从 而支持空间推理。在每个决策步骤,智能体会生成一段可组 合多个工具调用的代码片段。代码按顺序执行,执行反馈会 返回给模型。我们还指示专家模型在每个代码块之前提供简 洁的推理。
+利用该测试框架,我们使用 GPT‐6 Astra 从若干公开仿真 环境中收集专家演示:RoboDojo(Chen et al., 2026)、 LIBERO‐PRO(Zhou et al., 2025)、RoboTwin 2.0( Chen et al., 2025)和 RoboCasa(Nasiriany et al., 2026)。所得数据集包含 2,793 条轨迹,覆盖 306 种任务 设置,共产生 33,932 个监督决策步骤。
+非思考模式下的监督微调。我们使用收集到的专家轨迹对 Qwen3.8‐27B(Qwen Team, 2026)进行微调。由于简洁 的专家推理与模型在思考模式下原有的推理轨迹存在显著差 异,我们在非思考模式下对该模型进行微调。具体而言,我 们仅对空思考块之后的 token 施加监督,每个目标响应由 简洁推理和随后的可执行代码组成。
+与通用 VQA 数据联合训练。为保持模型的通用能力,我们 在通用视觉问答(VQA)数据上进行联合训练。我们通过提 示基础 Qwen 模型在不同推理强度水平下回答多样化的视 觉问题来构建该数据集,并保留其推理轨迹与答案作为训练 目标。这种联合训练策略有助于保持通用多模态理解能力: 如表 1 所示,经过 SFT 后,性能下降不到 3%。
+RoboDojo 上的通用拾取(域内评估)。
+经过SFT后,我们在具有新初始布局的域内任务上评估模型。 在RoboDojo(Chen等,2026)的General Pickup任务中, 双臂机器人必须抬起指定物体。在多个仿真环境中进行 SFT后,Fast‐RUA在50个布局中的45个上成功(90.0%), 并在SFT期间未见过的布局子集上取得相同的成功率( 36/40)。作为对比,PEAR(Tang等,2026)报告称,在 两个RoboDojo任务上进行RL训练后,其在该任务上的成功 率为71.2%,其中包括
+5
+
+
+Fast-RUA: Post-Training a Real-Time Robot-Use Agent
+Figure 4.Robot-use performance.(a) In-domain success on RoboDojo General Pickup after supervised fine-tuning, compared with PEAR after RoboDojo RL. (b) Zero-shot success on held-out RoboLab-120. (c) RoboLab-120 success across Qwen model sizes and training stages. Baseline results are reported by PEAR and the RoboLab leaderboard (Tang et al.,2026;NVIDIA,2026).
+0 30 50 80 150 225 RL step
+0
+25
+50
+75
+100
+Success (%)
+GPT-astra 80.6%
+88.76%
+74.4%
+(a) LIBERO RL Training
+0 15 30 50 65 80 RL step
+100
+200
+500
+1,000
+2,000
+5,000
+Tokens / response
+4,574
+164 106
+PEAR 4,670 tokens
+Log scale
+(b) Mean Response Length
+0 10k 20k
+≈20,000 ≈3,200 ≈1,700 ≈650
+(c) Training GPU Hours
+0 5 10 15
+≈14.6 ≈14.0 ≈1 ≈1
+(d) Inference Delay (s)
+PEAR (xhigh effort) PEAR+Harness PEAR+Harness+CoT Length Penalty Fast-RUA
+Figure 5.LIBERO reinforcement learning performance and efficiency.(a) Training success rates for PEAR, harness-based variants, and Fast-RUA; the dashed line marks the GPT-6 Astra reference (Tang et al.,2026). (b) Mean response length in tokens on a logarithmic scale. The harness, length-penalty, and Fast-RUA curves are converged at updates 50, 80, and 30, respectively. (c) Estimated GPU-hour budgets for the four training configurations. (d) Approximate per-turn inference delay in seconds.
+General Pickup.
+4.2. Reinforcement Learning in Simulation
+LIBERO Post-training (In-Domain Simulation, Unseen Tasks).After SFT, we perform tool-augmented RL on the four standard LIBERO suites. Fast-RUA’s learning curve converges to a success rate of 88.76% after only 30 RL updates, surpassing the GPT-6 Astra reference success rate of 80.6% at maximum reasoning effort (Tang et al.,2026) (Figure5). For comparison, Figure5also includes PEAR’s reported direct RL training curve, which converges to a success rate of 74.4% (Tang et al.,2026).
+Training and Inference Efficiency.Fast-RUA’s posttraining pipeline improve both RL training efficiency and inference speed. The 30 RL updates require approximately 650 GPU-hours, reducing GPU-hour consumption by a factor of 30 compared with PEAR. This efficiency stems from two factors: SFT provides a strong starting point, and concise reasoning substantially accelerates RL rollouts. We define inference latency as the time from submitting the current observation to receiving a complete tool call. Fast-RUA achieves an inference latency of less than one second, en
+abling substantially faster responses than PEAR or frontier models accessed through APIs.
+Zero-shot on the RoboLab benchmark (Unseen simulation benchmark).We test our post-trained Fast-RUA on unseen benchmark (not appeared in SFT data or RL env) to verified the effectiveness of SFT stage and RL stage. We compare the Fast-RUA-SFT checkpoint which only perform SFT, and also the final checkpoint which followed by RL in LIBERO environments. We evaluate both checkpoints on the same 120 tasks with two seeds per task and default layouts. Both use the same prompts, perception tools, and decoding settings as post-training.
+As shown in Figure4(b), after performing tool-augemented SFT, the success rate increased from 20.0% to 42.1%, and RL on LIBERO further increase the success rate to 50.8%, demonstrating the effectiveness of both SFT stage and RL stage.
+Multimodal Understanding Capability Evaluation.We evaluate a separate Fast-RUA SFT checkpoint trained jointly on robot-use trajectories and visual question answering. Table1summarizes its results on the MMMU validation
+6
+Fast‐RUA:对实时机器人使用智能体进行后训练
+图 4. 机器人使用性能。(a) 在 RoboDojo General Pickup 上经监督微调后的域内成功率,与经过 RoboDojo 强化学习的 PEAR 对比。(b) 在留 出的 RoboLab‐120 上的零样本成功率。(c) RoboLab‐120 在不同 Qwen 模型规模和训练阶段下的成功率。基线结果由 PEAR 和 RoboLab 排行 榜报告(Tang et al., 2026; NVIDIA, 2026)。
+0 30 50 80 150 225 RL 步数
+0
+25
+50
+75
+100
+Success (%)
+GPT‐astra 80.6%
+88.76%
+74.4%
+(a) LIBERO RL 训练
+0 15 30 50 65 80 RL 步数
+100
+200
+500
+1,000
+2,000
+5,000
+Tokens / response
+4,574
+164 106
+PEAR 4,670 个 token
+对数刻度
+(b) 平均响应长度
+0 10k 20k
+≈20,000
+≈3,200
+≈1,700 ≈650
+(c) 训练 GPU 小时数
+0 5 10 15
+≈14.6
+≈14.0 ≈1 ≈1
+(d) 推理延迟(秒)
+PEAR(xhigh 推理力度) PEAR+Harness PEAR+Harness+CoT 长度惩罚 Fast‐RUA
+图 5. LIBERO 强化学习性能与效率。(a) PEAR、基于 harness 的变体以及 Fast‐RUA 的训练成功率;虚线标出 GPT‐6 Astra 参考值( Tang et al., 2026)。(b) 在对数尺度上的平均响应长度(以 token 计)。harness、长度惩罚和 Fast‐RUA 曲线分别在第 50、80 和 30 次更新时收敛。(c) 四种训练配置的估计 GPU 小时预算。(d) 近似每回合推理延迟(秒)。
+General Pickup。
+4.2. 仿真环境中的强化学习
+LIBERO 后训练(域内仿真、未见任务)。在 SFT 之后, 我们在四个标准 LIBERO 套件上执行工具增强的强化学习。 Fast‐RUA 的学习曲线仅经过 30 次强化学习更新后就收敛 至 88.76% 的成功率,超过了 GPT‐6 Astra 在最大推理力 度下 80.6% 的参考成功率(Tang et al., 2026)(图 5)。 作为对比,图 5 还包含 PEAR 报告的直接强化学习训练曲 线,该曲线收敛至 74.4% 的成功率(Tang et al., 2026)。
+训练与推理效率。Fast‐RUA 的后训练流水线同时提升了 RL 训练效率和推理速度。30 次 RL 更新大约需要 650 GPU 小时,与 PEAR 相比,将 GPU 小时消耗降至三十分 之一。这种效率源于两个因素:SFT 提供了强有力的起点, 而简洁推理大幅加速了 RL rollout。我们将推理延迟定义为 从提交当前观测到接收完整工具调用所需的时间。 Fast‐RUA 实现了不到一秒的推理延迟,使
+响应速度显著快于 PEAR 或通过 API 访问的前沿模型。
+在 RoboLab 基准(未见仿真基准)上的零样本测试。我们 在未见基准(未出现在 SFT 数据或 RL 环境中)上测试经过 后训练的 Fast‐RUA,以验证 SFT 阶段和 RL 阶段的有效性。 我们比较了仅执行 SFT 的 Fast‐RUA‐SFT 检查点,以及在 LIBERO 环境中随后进行 RL 的最终检查点。我们在相同的 120 个任务上评估这两个检查点,每个任务使用两个随机种 子,并采用默认布局。两者均使用与后训练相同的提示词、 感知工具和解码设置。
+如图4(b)所示,在执行工具增强的SFT后,成功率从20.0% 提升至42.1%,而在LIBERO上进行RL进一步将成功率提升 至50.8%,这表明SFT阶段和RL阶段均有效。
+多模态理解能力评估。我们评估了一个单独的Fast‐RUA SFT检查点,该检查点在机器人使用轨迹和视觉问答数据上 联合训练得到。表1总结了其在MMMU验证集上的结果
+6
+
+
+Fast-RUA: Post-Training a Real-Time Robot-Use Agent
+Figure 6.Fast-RUA on a real robot. (A)The agent solves a handwritten equation on the whiteboard and writes the answer with a marker. The overlay pairs its third-turn reply with an excerpt of the Python code that locates the answer relative to the equals sign. The inset shows the completed equation.(B)The agent transfers the three-disk tower from the rear peg to the front peg in seven moves. Read each row from left to right to follow the initial state and the result of each move.(C)The agent places each block in the drawer of the same color, then closes the drawers.(D)It sorts tubes into two bins by cap color.(E)It places a marker in a cup.(F)It raises a miniature Christmas tree and presents it upright. The recipient takes hold of the base.(G)The agent selects the correct block to complete the equation.
+7
+Fast‐RUA:后训练一个实时机器人使用智能体
+图 6. Fast‐RUA 在真实机器人上的表现。(A) 智能体在白板上解出一道手写方程,并用记号笔写出答案。叠加画面将其第三轮回复与一段 Python 代码摘录并列展示,该代码用于定位等号旁边的答案。插图显示了完成后的方程。(B) 智能体用七步将三盘塔从后侧立柱移到前侧 立柱。从左到右阅读每一行,可跟踪初始状态以及每次移动的结果。(C) 智能体将每个积木放入颜色相同的抽屉,然后关上抽屉。(D) 它按 盖子颜色将试管分拣到两个箱子中。(E) 它将一支记号笔放入杯中。(F) 它举起一棵迷你圣诞树并将其竖直展示。接收者握住底座。(G) 智 能体选择正确的积木来完成方程。
+7
+
+
+Fast-RUA: Post-Training a Real-Time Robot-Use Agent
+Table 1.Accuracy (%) on general multimodal benchmarks. FastRUA’s SFT+RL pipeline maintain most of model’s capability.
+Model MMMU RealWorldQA ERQA
+Qwen3.8-27B 80.70 84.10 68.50 PEAR (Tang et al.,2026) 81.00 83.70 66.50 Fast-RUA 80.78 81.83 64.25
+split (Yue et al.,2024), RealWorldQA (xAI,2024), and ERQA (Gemini Robotics Team et al.,2025). The SFT checkpoint matches the base model to within 0.1 percentage points on MMMU, with decreases of 2.27 points on RealWorldQA and 4.25 points on ERQA.
+4.3. Ablation Study
+Effectiveness of Robot-use harness.The policy combines perception and robot control in a persistent Python session. In one LIBERO rollout, it uses a bowl’s measured position to choose a grasp point, checks candidate poses for reachability, closes the gripper, and lifts only if the gripper reports a hold. It then requests fresh camera views to guide its next decision. Adding the harness alone lifts the untrained base model from 5.4% to 20.0% on RoboLab-120 (Figure4) and from 1.6% (Tang et al.,2026) to roughly 20% at step 0 on LIBERO (Figure1). Figure1compares the full harness with PEAR’s original interface during direct RL at the same xhighreasoning effort. At LIBERO update 30, PEAR with the harness reaches roughly 65% success, while PEAR with its original interface is still below 20%.
+Effectiveness of SFT.To evaluate the contribution of SFT, we train the base model directly with RL in LIBERO using our harness with 3D perception tools, as shown in Figure5. Without SFT, the model’s reasoning length increases rapidly and eventually stabilizes at a level comparable to that reported for PEAR. To reduce inference latency, we also experiment with a chain-of-thought (CoT) length penalty. Specifically, we penalize only responses exceeding 400 tokens, reducing the reward linearly as the number of excess tokens increases, up to 1,200 excess tokens. Although this penalty effectively shortens responses, the model requires more RL updates to converge. Moreover, direct RL achieves a success rate of 45.0% on RoboLab, below the 50.8% achieved by SFT followed by RL.
+Model Scale.To study how Fast-RUA scales with backbone capacity, we fine-tune Qwen3.5-4B, Qwen3.5-9B, and Qwen3.8-27B on the same SFT data and evaluate them zeroshot on held-out RoboLab-120 with thinking disabled (Figure4). Zero-shot success scales steadily with model size, rising from 18.3% for Qwen3.5-4B to 30.8% for Qwen3.59B and 42.1% for Qwen3.8-27B. Notably, even the 9B SFT model outperforms π0.5 (28.0%) and LIBERO-only PEAR (22.1%) on RoboLab-120 without RL, while scaling to 27B
+Table 2.Zero-shot success rates (%) across 10 trials per task on five real-world Franka Research 3 tasks (Figure6C–G). Both models use the same 3D perception and control harness.
+Task
+Qwen3.8-27B + Harness
+Fast-RUA (Ours)
+(C) Color-matched drawers 050 (D) Sorting tubes 3080 (E) Marker in cup 2070 (F) Tree handover 3070 (G) Tile equation 1080
+Overall 1870
+provides substantial additional gains in multi-step tool coordination while remaining fast enough for sub-second local inference.
+4.4. Zero-Shot Real-World Deployment
+Without any real-robot training data, we deploy the simulation-trained Fast-RUA policy zero-shot on a real Franka panda in DROID setup. Because the 3D perception and control harness exposes the same Python tool interface across simulation and hardware, the policy transfers directly without fine-tuning. In order to get better performance, in SFT-stage, we additionally collected some trajectories for this checkpoint in RoboLab (Yang et al.,2026b) which have the same DROID setup as our real Franka Panda. We quantitatively evaluate Fast-RUA against the untrained Qwen3.827B base model using the same harness across 10 trials per task on five unseen real-world tasks (Figure6C–G): (C)Sorting blocks into color-matched drawers, (D)Sorting tubes by cap color, (E)Placing a marker in a cup, (F)Handing over a miniature tree, and (G)Solving arithmetic problemswith number and operator tiles (Table2). Across all 50 trials, Fast-RUA achieves a 70% overall zero-shot success rate (35/50), outperforming the harness-equipped base model at 18% (9/50) by 52 percentage points. Gains hold across every task, including multi-step articulated drawer sorting (50% vs. 0%) and multi-object tube sorting (80% vs. 30%), while maintaining sub-second per-turn decision latency.
+Challenging Tasks.Beyond these five evaluation tasks, Figure6A–B qualitatively showcases Fast-RUA on two challenging zero-shot tasks that highlight generalization well beyond simulation training. In (A)Solving a handwritten equation, the policy moves far beyond discrete pick-and-place tile arithmetic (as in simulated equation benchmarks and real-world task G): rather than placing a pre-printed number
+tile, it reads a handwritten radical equation (√x+ 1 = 3 ), solves for x= 4 , computes a local writing frame relative to the equals sign in Python, and synthesizes continuous marker strokes to physically write the digit 4, a contactrich drawing skill entirely absent from simulation training. In (B)Solving the Tower of Hanoi, the policy executes an
+8
+Fast‐RUA:后训练一个实时机器人使用智能体
+表 1. 在通用多模态基准上的准确率(%)。Fast‐RUA 的 SFT+ RL 流程保持了模型的大部分能力。
+模型 MMMU RealWorldQA ERQA
+Qwen3.8‐27B 80.70 84.10 68.50 PEAR(Tang 等,2026) 81.00 83.70 66.50 Fast‐RUA 80.78 81.83 64.25
+split(Yue 等,2024)、RealWorldQA(xAI,2024)和 ERQA(Gemini Robotics Team 等,2025)。SFT 检查点在 MMMU 上与基础模型的差距在 0.1 个百分点以内,但在 RealWorldQA 和 ERQA 上分别下降 2.27 分和 4.25 分。
+4.3. 消融实验
+机器人使用执行框架的有效性。该策略在持久化的 Python 会话中结合感知与机器人控制。在一次 LIBERO rollout 中,它利用碗的测量位置选择抓取点,检查候选位 姿是否可达,闭合夹爪,并且仅在夹爪报告已夹住时才抬起。 随后,它请求新的相机视图来指导下一步决策。仅加入该执 行框架,就能使未经训练的基座模型在 RoboLab‐120 上从 5.4% 提升到 20.0%(图 4),并在 LIBERO 上于第 0 步从 1.6% ( Tang 等,2026 )提升到约 20% (图 1 )。图 1 比较了在相同 xhigh 推理强度下进行直接 RL 时,完整执行 框架与 PEAR 原始接口的表现。在 LIBERO 第 30 次更新时, 使用该执行框架的 PEAR 达到约 65% 的成功率,而使用原 始接口的 PEAR 仍低于 20%。
+SFT 的有效性。为评估 SFT 的贡献,我们在 LIBERO 中使 用带有 3D 感知工具的测试框架直接以 RL 训练基础模型, 如图 5 所示。若不进行 SFT,模型的推理长度会迅速增加, 并最终稳定在与 PEAR 所报告水平相当的程度。为降低推理 延迟,我们还尝试了思维链(CoT)长度惩罚。具体而言, 我们仅对超过 400 个 token 的响应进行惩罚,随着超出 token 数量的增加,奖励线性降低,直至超出 1,200 个 token。尽管该惩罚能有效缩短响应,但模型需要更多 RL 更新才能收敛。此外,直接 RL 在 RoboLab 上达到 45.0% 的成功率,低于先 SFT 后 RL 所达到的 50.8%。
+模型规模。为研究 Fast‐RUA 如何随骨干模型容量扩展,我们在相 同的 SFT 数据上微调 Qwen3.5‐4B、Qwen3.5‐9B 和 Qwen3.8‐27B,并在关闭思考的情况下,在留出的 RoboLab‐120 上对其进行零样本评估(图 4)。零样本成功率随模 型规模稳步提升,从 Qwen3.5‐4B 的 18.3% 上升到 Qwen3.5‐9B 的 30.8% 和 Qwen3.8‐27B 的 42.1%。值得注意的是, 即使 9B SFT 模型在未使用 RL 的情况下,在 RoboLab‐120 上也 优于 π0.5 (28.0%)和仅使用 LIBERO 的 PEAR(22.1%),而扩 展到 27B
+表 2. 在五个真实世界 Franka Research 3 任务上,每个任务 10 次试 验的零样本成功率(%)(图 6C–G)。两个模型使用相同的 3D 感知 与控制框架。
+Task
+Qwen3.8‐27B + Harness
+Fast‐RUA (本文方法)
+(C) 颜色匹配抽屉 0 50 (D) 分拣试管 30 80 (E) 将马克笔放入杯中 20 70
+(F) 递送微型树 30 70 (G) 数字拼块算式 10 80
+总体 18 70
+在保持足够快、可进行亚秒级本地推理的同时,在多步工具 协调方面带来显著的额外增益。
+4.4. 零样本真实世界部署
+在没有任何真实机器人训练数据的情况下,我们将经仿真训 练的 Fast‐RUA 策略零样本部署到 DROID 设置中的真实 Franka Panda 上。由于 3D 感知与控制框架在仿真和硬件 上暴露相同的 Python 工具接口,该策略无需微调即可直接 迁移。为了获得更好的性能,在 SFT 阶段,我们额外在 RoboLab(Yang et al., 2026b)中为该检查点收集了一些 轨迹,这些轨迹与我们真实的 Franka Panda 具有相同的 DROID 设置。我们使用相同的框架,在五个未见过的真实 世界任务上,对 Fast‐RUA 与未经训练的 Qwen3.8‐27B 基 础模型进行定量评估,每个任务进行 10 次试验(图 6C–G): (C) 将积木分拣到颜色匹配的抽屉中,(D) 按笔帽颜色分拣 试管,(E) 将马克笔放入杯中,(F) 递送一棵微型树,以及 (G) 用数字和运算符拼块解决算术问题(表 2)。在所有 50 次试验中,Fast‐RUA 实现了 70% 的总体零样本成功率 (35/50),比配备该框架的基础模型的 18%(9/50)高出 52 个百分点。收益在每个任务上都成立,包括多步铰接抽 屉分拣(50% vs. 0%)和多物体试管分拣(80% vs. 30%), 同时保持每轮决策延迟低于一秒。
+挑战性任务。除了这五项评估任务,图 6A–B 定性地展示了 Fast‐RUA 在两个具有挑战性的零样本任务上的表现,这些 任务凸显了远超仿真训练的泛化能力。在 (A) 求解手写方程 中,策略远远超越了离散的拾放拼块算术(如同在模拟方程 基准和真实世界任务 G 中那样):它并非放置预印的数字
+拼块,而是读取手写根式方程(√x + 1 = 3),求解 x = 4, 在 Python 中计算相对于等号的局部书写坐标系,并合成连 续的马克笔笔划来实际写出数字 4——这是一种完全未出现 在仿真训练中的接触丰富型绘制技能。在 (B) 求解汉诺塔中, 策略执行一个
+8
+
+
+Fast-RUA: Post-Training a Real-Time Robot-Use Agent
+exact seven-move recursive plan across three narrow pegs under strict disk-ordering constraints, maintaining accurate multi-step state tracking and precise peg insertion over a 3.5-minute horizon with thinking disabled. Together, these results show that non-thinking SFT+RL post-training preserves the backbone’s visual-mathematical reasoning, longhorizon planning, and programmatic geometry synthesis while grounding them in reliable real-robot execution.
+Steerability.A notable property of robot-use agents is their steerability: when an agent struggles with a task, naturallanguage hints or skills can help it adjust its strategy and succeed. For example, in the drawer-opening task, the agent repeatedly attempts to approach the handle horizontally (pitch = 0◦), resulting in inverse kinematics (IK) errors. After receiving a hint to approach the handle at a pitch of 60◦, the agent adjusts its approach and successfully completes the task.
+5. Conclusion
+We presentedFast-RUA, a post-training pipeline that turns an open-weight vision-language model into a locally deployable, real-time robot-use agent. Fast-RUA combines two complementary design choices: a persistent Python 3D perception and control harness that offloads geometric estimation and kinematics across simulation and hardware, and a two-stage post-training recipe that pairs non-thinking coldstart SFT (co-trained with VQA to preserve multimodal understanding) with online simulation RL. By shortening per-turn reasoning and grounding decisions in direct tool calls, Fast-RUA converges to 88.76% on LIBERO in 30 RL updates (about 650 GPU-hours, roughly 30× fewer than PEAR), improves zero-shot success on held-out RoboLab120 from 20.0% to 50.8%, and transfers zero-shot to a real Franka Research 3 with a 70% overall success rate across five unseen tasks (vs. 18% for the harness-equipped base model) alongside qualitative generalization to handwritten equation solving and Tower of Hanoi, all with sub-second per-turn decision latency.
+Limitations and Future Work.
+Balance between thinking and response time:Fast-RUA is fine-tuned on expert trajectories with concise reasoning in non-thinking mode to enable fast responses. However, challenging planning and failure-recovery tasks may require greater reasoning effort. A natural next step is per-turn adaptive reasoning, which allocates thinking tokens only when needed.
+High-frequency reactive and dexterous control:Discrete Python tool calls are less suited to continuous force control and dynamic or dexterous skills, such as deformable object manipulation. Exposing learned low-level visuomotor policies as callable skills within the harness could connect
+high-level reasoning with reactive control.
+Dependence on 3D perception:Reliance on dedicated perception tools makes execution sensitive to RGB-D noise, severe occlusion, reflective surfaces, and calibration drift. More robust visual verification and active viewpoint selection could help mitigate these failures.
+Contributions
+Authors are listed in alphabetical order by surname.
+*Core contribution **External contributor
+Project Lead
+Yanjiang Guo
+Core Contributors
+Yanjiang Guo*, Haodong Yan*, Zhide Zhong*
+Contributors
+Tun Ban, Jingyue Gao, Xiang Ji, Haoang Li**, Chenxin Liu, Yichen Liu, Qingzhou Lu, Yibo Ma, Chengming Shi, Qingyuan Yang, Puzhen Yuan, Shunkai Zhou, Xiang Zhu
+Advisor
+Jianyu Chen
+9
+Fast‐RUA:后训练实时机器人使用智能体
+精确的七步递归计划:在严格的圆盘排序约束下跨越三个窄 柱,保持准确的多步状态跟踪,并在禁用思考的情况下于 3.5 分钟的时间跨度内实现精确的圆盘插柱操作。总之,这 些结果表明,非思考式 SFT+RL 后训练保留了主干模型的视 觉数学推理、长时程规划和程序化几何合成能力,同时将其 落实到可靠的实机执行中。
+可引导性。机器人使用智能体的一个显著特性是其可引导性: 当智能体在某个任务上陷入困难时,自然语言提示或技能可 以帮助它调整策略并取得成功。例如,在打开抽屉任务中, 智能体反复尝试以水平方式接近把手(俯仰角 = 0◦),导 致逆运动学(IK)错误。在收到以俯仰角 60◦ 接近把手的 提示后,智能体调整了接近方式并成功完成任务。
+5. 结论
+我们提出了 Fast‐RUA,一种后训练流水线,可将开放权重 视觉语言模型转变为可在本地部署的实时机器人使用智能体。 Fast‐RUA 结合了两个互补的设计选择:一个常驻的 Python 3D 感知与控制框架,可在仿真和硬件环境中分担 几何估计与运动学计算;以及一个两阶段后训练方案,将非 思考型的冷启动 SFT(与 VQA 联合训练以保留多模态理解) 与在线仿真 RL 配对。通过缩短每轮推理并将决策建立在直 接工具调用之上,Fast‐RUA 在 30 次 RL 更新中于 LIBERO 上收敛到 88.76%(约 650 GPU 小时,约比 PEAR 少 30× ),将留出 RoboLab‐120 上的零样本成功 率从 20.0% 提高到 50.8%,并以零样本方式迁移到真实的 Franka Research 3,在五项未见任务上总体成功率达到 70%(而配备该框架的基座模型为 18%),同时展现出对手 写方程求解和汉诺塔的定性泛化能力,且每轮决策延迟均低 于 1 秒。
+局限性与未来工作。
+思考与响应时间之间的平衡:Fast‐RUA 在非思考模式下基 于带有简洁推理的专家轨迹进行微调,以实现快速响应。然 而,具有挑战性的规划和故障恢复任务可能需要更强的推理 能力。一个自然的下一步是逐轮自适应推理,即仅在需要时 分配思考 token。
+高频反应式与灵巧控制:离散的 Python 工具调用不太适合 连续力控制以及动态或灵巧技能,例如可变形物体操作。在 执行框架内将学习到的低层视觉运动策略作为可调用技能暴 露出来,可以连接
+高层推理与反应式控制。
+对 3D 感知的依赖:依赖专用的感知工具会使执行过程对 RGB‐D 噪声、严重遮挡、反射表面和校准漂移较为敏感。 更稳健的视觉验证和主动视角选择有助于缓解这些故障。
+贡献
+作者按姓氏字母顺序排列。
+*核心贡献 **外部贡献者
+项目负责人
+Yanjiang Guo
+核心贡献者
+Yanjiang Guo*, Haodong Yan*, Zhide Zhong*
+贡献者
+Tun Ban, Jingyue Gao, Xiang Ji, Haoang Li**, Chenxin Liu, YichenLiu,QingzhouLu, YiboMa,Chengming Shi, Qingyuan Yang, Puzhen Yuan, Shunkai Zhou, Xiang Zhu
+顾问
+Jianyu Chen
+9
+
+
+Fast-RUA: Post-Training a Real-Time Robot-Use Agent
+References
+Aggarwal, P. and Welleck, S. L1: Controlling how long a reasoning model thinks with reinforcement learning. arXiv preprint arXiv:2503.04697, 2025. URL https: //arxiv.org/abs/2503.04697.
+An, X., Xie, Y., Yang, K., Zhang, W., Zhao, X., Cheng, Z., Wang, Y., Xu, S., Chen, C., Zhu, D., Wu, C., Tan, H., Li, C., Yang, J., Yu, J., Wang, X., Qin, B., Wang, Y., Yan, Z., Feng, Z., Liu, Z., Li, B., and Deng, J. LLaVA-OneVision1.5: Fully open framework for democratized multimodal training.arXiv preprint arXiv:2509.23661, 2025. URL https://arxiv.org/abs/2509.23661.
+Anthropic. Introducing Claude Fable 5.2 and Claude Mythos 5.2, 2026. URL https://www.anthropic. com/claude-fable-and-mythos-5-2.
+Bai, H., Zhou, Y., Cemri, M., Pan, J., Suhr, A., Levine, S., and Kumar, A. DigiRL: Training in-the-wild devicecontrol agents with autonomous reinforcement learning. InAdvances in Neural Information Processing Systems, volume 37, 2024.
+Black, K., Brown, N., Driess, D., Esmail, A., Equi, M., Finn, C., Fusai, N., Groom, L., Hausman, K., Ichter, B., Jakubczak, S., Jones, T., Ke, L., Levine, S., Li-Bell, A., Mothukuri, M., Nair, S., Pertsch, K., Shi, L. X., Tanner, J., Vuong, Q., Walling, A., Wang, H., and Zhilinsky, U. π0: A vision-language-action flow model for general robot control.arXiv preprint arXiv:2410.24164, 2024. URL https://arxiv.org/abs/2410.24164.
+Chen, T., Chen, Z., Chen, B., Cai, Z., Liu, Y., Li, Z., Liang, Q., Lin, X., Ge, Y., Gu, Z., Deng, W., Guo, Y., Nian, T., Xie, X., Chen, Q., Su, K., Xu, T., Liu, G., Hu, M., ang Gao, H., Wang, K., Liang, Z., Qin, Y., Yang, X., Luo, P., and Mu, Y. RoboTwin 2.0: A scalable data generator and benchmark with strong domain randomization for robust bimanual robotic manipulation.arXiv preprint arXiv:2506.18088, 2025. URL https://arxiv.org/abs/2506.18088.
+Chen, T., Chen, Y., Li, Z., Tang, J., Su, K., Wan, W., Chen, B., Lu, H., Yan, H., Su, H., Dou, Z., Wang, K., Zhang, D., Liu, Y., Qin, Y., Liang, Q., Wu, Q., Lin, Z., Lin, W., Wang, Y., He, M., Wu, T., Wu, R., Zhou, J., Lei, K.-C., Yu, H., Ji, Y., Jin, W., Lin, G., Li, X., Xiong, Q., Xu, R., Li, Z., Chai, W., Xie, E., Wang, Z., Mu, Y., Dong, H., Matusik, W., Ding, M., Ding, W., Luo, P., and Tomizuka, M. RoboDojo: A unified sim-and-real benchmark for comprehensive evaluation of generalist robot manipulation policies.arXiv preprint arXiv:2607.04434, 2026. URLhttps://arxiv.org/abs/2607.04434.
+Chu, T., Zhai, Y., Yang, J., Tong, S., Xie, S., Schuurmans, D., Le, Q. V., Levine, S., and Ma, Y. SFT memorizes, RL generalizes: A comparative study of foundation model post-training. InProceedings of the 42nd International Conference on Machine Learning, volume 267 of Proceedings of Machine Learning Research, pp. 10818– 10838, 2025.
+Chu, Z., Barr, E. T., Goues, C. L., O’Hearn, P., Harman, M., Sarro, F., and Ye, H. OpenRUA: Robotuse agents are zero-shot visuomotor policies.arXiv
+preprint arXiv:2610.02459, 2026. URL https:// arxiv.org/abs/2610.02459.
+Fan, Y., He, X., Jiang, Y., Wu, D., Wang, J., and Yue, X. CaPtain: Post-training open robot-use agents with a physics critic.arXiv preprint arXiv:2610.40799, 2026. URLhttps://arxiv.org/abs/2610.40799.
+Fu, L., Yu, J., El-Refai, K., Kou, E., Xue, H., Huang, H., Xiao, W., Wang, G., Niu, D., Li, F.-F., Shi, G., Wu, J., Sastry, S., Zhu, Y., Goldberg, K., and Fan, L. J. CaP-X: A framework for benchmarking and improving coding agents for robot manipulation.arXiv preprint arXiv:2603.22435, 2026. URL https:// arxiv.org/abs/2603.22435.
+Galbot Team, Chen, X., Cheng, X., Deng, Y., Ding, L., Dong, S., Gao, X., Jia, H., Li, Z., Li, Z., Lian, Y., Liang, S., Lin, C., Liu, D., Liu, J., Liu, Q., Ma, Y., Qi, Z., Su, J., Wang, H., Xu, R., Xu, T., Xu, X., Xu, Z., Yan, M., Yan, S., Yi, L., Yu, R., Zhang, J., Zhang, Y., Zhang, Z., Zhang, Z., Zheng, Y., and Zhu, W. Systematically exploring the capabilities of GPT-6 Astra as embodied policies.arXiv preprint arXiv:2609.38537, 2026. URL https://arxiv.org/abs/2609.38537.
+Gao, H., Zeng, J., Zhou, A., Wang, S. G. X. S. Y., Zhu, Y. W. Z. Z. J., Wang, X. L. D. W. Y., Wu, L. H. Z. J. S., and He, X. Hexashell: A universal harness for robot coding agents in simulation and the real world.Memory, 98: 93–7, 2026.
+Gemini Robotics Team et al. Gemini Robotics: Bringing AI into the physical world.arXiv preprint arXiv:2503.20020, 2025. URL https://arxiv.org/abs/2503. 20020.
+Guo, D., Yang, D., Zhang, H., Song, J., Wang, P., Zhu, Q., Xu, R., Zhang, R., Ma, S., Bi, X., et al. DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning.Nature, 645(8081):633–638, 2025.
+Guo, Y., Yan, H., Zhong, Z., Zhang, Z., Yang, Q., Lu, Q., Chen, X., Wang, Y.-J., Deng, S., Yang, C., Yuan, P., Liu, C., Ban, T., Zhu, X., Liu, Y., Feng, K., Li, H., and Chen, J. Video prediction policy 2: Predict better, act
+10
+Fast‐RUA:对实时机器人使用智能体进行后训练
+参考文献
+Aggarwal, P. 与 Welleck, S. L1:通过强化学习控制推理 模型思考的时长。arXiv 预印本 arXiv:2503.04697,2025。 URL https: //arxiv.org/abs/2503.04697。
+An, X., Xie, Y., Yang, K., Zhang, W., Zhao, X., Cheng, Z., Wang, Y., Xu, S., Chen, C., Zhu, D., Wu, C., Tan, H., Li, C., Yang, J., Yu, J., Wang, X., Qin, B., Wang, Y., Yan, Z., Feng, Z., Liu, Z., Li, B., and Deng, J. LLaVA‐OneVision‐ 1.5:面向多 模态训练普及化的完全开放框架。arXiv 预印本 arXiv:2509.23661,2025。网址 https://arxiv.org/abs/2509.23661。
+Anthropic。推出 Claude Fable 5.2 与 Claude Mythos 5.2, 2026 年。网址 https://www.anthropic. com/claude‐fable‐and‐mythos‐5‐2。
+Bai, H., Zhou, Y., Cemri, M., Pan, J., Suhr, A., Levine, S., and Kumar, A. DigiRL:使用自主强化学习训 练真实场景中的设备控制智能体。载于《神经信息处理系统 进展》第37卷,2024年。
+Black, K., Brown, N., Driess, D., Esmail, A., Equi, M., Finn, C., Fusai, N., Groom, L., Hausman, K., Ichter, B., Jakubczak, S., Jones, T., Ke, L., Levine, S., Li‐Bell, A., Mothukuri, M., Nair, S., Pertsch, K., Shi, L. X., Tanner, J., Vuong, Q., Walling, A., Wang, H., and Zhilinsky, U. π0:面 向通用机器人控制的视觉‐语言‐动作流模型。arXiv预印本 arXiv:2410.24164,2024年。URL https://arxiv.org/abs/2410.24164。
+Chen, T., Chen, Z., Chen, B., Cai, Z., Liu, Y., Li, Z., Liang, Q., Lin, X., Ge, Y., Gu, Z., Deng, W., Guo, Y., Nian, T., Xie, X., Chen, Q., Su, K., Xu, T., Liu, G., Hu, M., Gao, H., Wang, K., Liang, Z., Qin, Y., Yang, X., Luo, P. 和 Mu, Y. RoboTwin 2.0:面向稳健双臂机器 人操作的可扩展数据生成器与基准,具备强域随机化能力。 arXiv 预印本 arXiv:2506.18088,2025。网址 https://arxiv.org/abs/2506.18088.
+Chen, T.、Chen, Y.、Li, Z.、Tang, J.、Su, K.、Wan, W.、 Chen, B.、Lu, H.、Yan, H.、Su, H.、Dou, Z.、Wang, K.、 Zhang, D.、Liu, Y.、Qin, Y.、Liang, Q.、Wu, Q.、Lin, Z.、 Lin, W.、Wang, Y.、He, M.、Wu, T.、Wu, R.、Zhou, J.、 Lei, K.‐C.、Yu, H.、Ji, Y.、Jin, W.、Lin, G.、Li, X.、 Xiong, Q.、Xu, R.、Li, Z.、Chai, W.、Xie, E.、Wang, Z.、 Mu, Y.、Dong, H.、Matusik, W.、Ding, M.、Ding, W.、 Luo, P.和 Tomizuka, M. RoboDojo:用于全面评估通用机器人 操作策略的统一仿真与现实基准。arXiv预印本 arXiv:2607.04434,2026年。网址: https://arxiv.org/abs/2607.04434。
+Chu, T.、Zhai, Y.、Yang, J.、Tong, S.、Xie, S.、 Schuurmans, D.、Le, Q. V.、Levine, S.和 Ma, Y. SFT 记忆,RL 泛化:基础模型后训练的比较研究。载于《第 42届国际机器学习会议论文集》,《机器学习研究论文集》 第267卷,第10818–10838页,2025年。
+Chu, Z., Barr, E. T., Goues, C. L., O’Hearn, P., Harman, M., Sarro, F. 和 Ye, H. OpenRUA:机器人使用智 能体是零样本视觉运动策略。arXiv 预印本 arXiv:2610.02459,2026。网址 https://arxiv.org/abs/2610.02459.
+Fan, Y., He, X., Jiang, Y., Wu, D., Wang, J., and Yue, X. CaPtain:利用物理评价器对开放式机器人使用智能体进行后 训练。arXiv预印本 arXiv:2610.40799, 2026. URL https://arxiv.org/abs/2610.40799。
+Fu, L., Yu, J., El‐Refai, K., Kou, E., Xue, H., Huang, H., Xiao, W., Wang, G., Niu, D., Li, F.‐F., Shi, G., Wu, J., Sastry, S., Zhu, Y., Goldberg, K., and Fan, L. J. CaP‐X:用于机器人操作的编码智能体基准测试与改进框 架。arXiv预印本 arXiv:2603.22435, 2026. URL https:// arxiv.org/abs/2603.22435。
+Galbot 团队,Chen, X., Cheng, X., Deng, Y., Ding, L., Dong, S., Gao, X., Jia, H., Li, Z., Li, Z., Lian, Y., Liang, S., Lin, C., Liu, D., Liu, J., Liu, Q., Ma, Y., Qi, Z., Su, J., Wang, H., Xu, R., Xu, T., Xu, X., Xu, Z., Yan, M., Yan, S., Yi, L., Yu, R., Zhang, J., Zhang, Y., Zhang, Z., Zhang, Z., Zheng, Y., 和 Zhu, W. 系统性地探索 GPT‐6 Astra 作为具 身策略的能力。arXiv 预印本 arXiv:2609.38537,2026。 URL https://arxiv.org/abs/2609.38537。
+Gao, H., Zeng, J., Zhou, A., Wang, S. G. X. S. Y., Zhu, Y. W. Z. Z. J., Wang, X. L. D. W. Y., Wu, L. H. Z. J. S., 和 He, X. Hexashell:一种用于仿真和现实世界中机器人编码智 能体的通用测试框架。Memory,98:93–7,2026。
+Gemini Robotics Team 等。Gemini Robotics:将 AI 带 入物理世界。arXiv 预印本 arXiv:2503.20020,2025。网 址 https://arxiv.org/abs/2503. 20020。
+Guo, D., Yang, D., Zhang, H., Song, J., Wang, P., Zhu, Q., Xu, R., Zhang, R., Ma, S., Bi, X., 等。DeepSeek‐R1 通 过强化学习激发 LLMs 的推理能力。Nature, 645(8081):633–638,2025。
+Guo, Y.、Yan, H.、Zhong, Z.、Zhang, Z.、Yang, Q.、 Lu, Q.、Chen, X.、Wang, Y.‐J.、Deng, S.、Yang, C.、 Yuan, P.、Liu, C.、Ban, T.、Zhu, X.、Liu, Y.、Feng, K.、 Li, H. 和 Chen, J. 视频预测策略 2:预测得更好,行动
+10
+
+
+Fast-RUA: Post-Training a Real-Time Robot-Use Agent
+better.arXiv preprint arXiv:2610.10270, 2026. URL https://arxiv.org/abs/2610.10270.
+Hu, K., Hu, S., Hong, F., Chen, Z., and Liu, Z. Embodied turing machines: Stateful code for robot recursive selfimprovement.arXiv preprint arXiv:2610.12369, 2026. URLhttps://arxiv.org/abs/2610.12369.
+Huang, R., Zhang, X., Chen, H., Li, Y., Wang, Y.-J., Lyu, B., Ye, H., Hong, C., Wang, Y., Su, C., Xiong, H., Wu, Y., Xie, E., Manderson, T., Ermon, S., Abbeel, P., Torralba, A., Song, D., Ye, W., and Du, Y. Scaling online exploration for robot agents.arXiv preprint arXiv:2610.22496, 2026. URL https://arxiv. org/abs/2610.22496.
+Huang, W., Wang, C., Zhang, R., Li, Y., Wu, J., and Fei-Fei, L. VoxPoser: Composable 3D value maps for robotic manipulation with language models. InProceedings of the 7th Conference on Robot Learning, volume 229 of Proceedings of Machine Learning Research, pp. 540–562. PMLR, 2023. URL https://proceedings.mlr. press/v229/huang23b.html.
+Kimi Team, Du, A., Gao, B., Xing, B., Jiang, C., Chen, C., Li, C., Xiao, C., Du, C., Liao, C., et al. Kimi k1.5: Scaling reinforcement learning with LLMs.arXiv preprint arXiv:2501.12599, 2025. URL https:// arxiv.org/abs/2501.12599.
+Lee, J., Baek, I., Kim, S., Jeon, S., Kim, M., Kim, B., and Kwak, N. RobotUse: Allocating computation, context, and decisions.arXiv preprint arXiv:2610.04929, 2026. URLhttps://arxiv.org/abs/2610.04929.
+Liang, J., Huang, W., Xia, F., Xu, P., Hausman, K., Ichter, B., Florence, P., and Zeng, A. Code as policies: Language model programs for embodied control. arXiv preprint arXiv:2209.07753, 2022. URL https: //arxiv.org/abs/2209.07753.
+Liu, B., Zhu, Y., Gao, C., Feng, Y., Liu, Q., Zhu, Y., and Stone, P. LIBERO: Benchmarking knowledge transfer for lifelong robot learning. InAdvances in Neural Information Processing Systems, volume 36, 2023. URL https://arxiv.org/abs/2306.03310.
+Liu, H., Li, X., Yao, S., Shi, P., Zhou, T., Huang, J.-B., Huang, F., and Mao, J. Guava: Distilling frontier VLMs into a compact agent through a robotic manipulation harness.arXiv preprint arXiv:2606.18363, 2026a. URL https://arxiv.org/abs/2606.18363.
+Liu, X., Xu, B., Bao, W., Li, M., Bao, W., Chen, C., and Shang, Y. AgenticRoboRL: Bringing codingagent post-training to agentic robotics.arXiv preprint
+arXiv:2610.28589, 2026b. URL https://arxiv. org/abs/2610.28589.
+Lu, R., Wu, Y., Kou, E., Lin, H., Fu, L., Xiao, W., Mandlekar, A., Xu, Y., Shi, G., Goldberg, K., et al. ASPIRE: Agentic /Skills discovery for robotics.arXiv
+preprint arXiv:2607.00272, 2026. URL https:// arxiv.org/abs/2607.00272.
+Luo, H., Shen, L., He, H., Wang, Y., Liu, S., Li, W., Tan, N., Cao, X., and Tao, D. O1-Pruner: Lengthharmonizing fine-tuning for O1-like reasoning pruning. arXiv preprint arXiv:2501.12570, 2025. URL https: //arxiv.org/abs/2501.12570.
+Nasiriany, S., Nasiriany, S., Maddukuri, A., and Zhu, Y. RoboCasa365: A large-scale simulation framework for training and benchmarking generalist robots.arXiv
+preprint arXiv:2603.04356, 2026. URL https:// arxiv.org/abs/2603.04356.
+NVIDIA. RoboLab leaderboard, 2026. URL https://research.nvidia.com/labs/ srl/projects/robolab/leaderboard.html.
+NVIDIA, Bjorck, J., Castan ̃eda, F., Cherniadev, N., Da, X., Ding, R., Fan, L. J., Fang, Y., Fox, D., Hu, F., Huang, S., Jang, J., Jiang, Z., Kautz, J., Kundalia, K., Lao, L., Li, Z., Lin, Z., Lin, K., Liu, G., Llontop, E., Magne, L., Mandlekar, A., Narayan, A., Nasiriany, S., Reed, S., Tan, Y. L., Wang, G., Wang, Z., Wang, J., Wang, Q., Xiang, J., Xie, Y., Xu, Y., Xu, Z., Ye, S., Yu, Z., Zhang, A., Zhang, H., Zhao, Y., Zheng, R., and Zhu, Y. GR00T N1: An open foundation model for generalist humanoid robots.arXiv preprint arXiv:2503.14734, 2025. URL https://arxiv.org/abs/2503.14734.
+OpenAI. GPT-6 Astra: A new generation of intelligence, 2026. URL https://openai.com/index/ gpt-6-astra/.
+Physical Intelligence, Amin, A., Aniceto, R., Balakrishna, A., Black, K., Conley, K., Connors, G., Darpinian, J., Dhabalia, K., DiCarlo, J., Driess, D., Equi, M., Esmail, A., Fang, Y., Finn, C., Glossop, C., Godden, T., Goryachev, I., Groom, L., Hancock, H., Hausman, K., Hussein, G., Ichter, B., Jakubczak, S., Jen, R., Jones, T., Katz, B., Ke, L., Kuchi, C., Lamb, M., LeBlanc, D., Levine, S., Li-Bell, A., Lu, Y., Mano, V., Mothukuri, M., Nair, S., Pertsch, K., Ren, A. Z., Sharma, C., Shi, L. X., Smith, L., Springenberg, J. T., Stachowicz, K., Stoeckle, W., Swerdlow, A., Tanner, J., Torne, M., Vuong, Q., Walling, A., Wang, H., Williams, B., Yoo, S., Yu, L., Zhilinsky, U., and Zhou, Z. π∗
+0.6: A VLA that learns from experience.arXiv preprint arXiv:2511.14759, 2025a. URL https://arxiv.org/abs/2511.14759.
+Physical Intelligence, Black, K., Brown, N., Darpinian, J., Dhabalia, K., Driess, D., Esmail, A., Equi, M., Finn, C., Fusai, N., Galliker, M. Y., Ghosh, D., Groom, L.,
+11
+Fast‐RUA:对实时机器人使用智能体进行后训练
+得更好。arXiv 预印本 arXiv:2610.10270,2026。网址 https://arxiv.org/abs/2610.10270。
+Hu, K., Hu, S., Hong, F., Chen, Z., and Liu, Z. 具身图灵机: 用于机器人递归自我改进的状态化代码。arXiv 预印本 arXiv:2610.12369,2026。URL https://arxiv.org/abs/2610.12369。
+Huang, R., Zhang, X., Chen, H., Li, Y., Wang, Y.‐J., Lyu, B., Ye, H., Hong, C., Wang, Y., Su, C., Xiong, H., Wu, Y., Xie, E., Manderson, T., Ermon, S., Abbeel, P., Torralba, A., Song, D., Ye, W., and Du, Y. 扩展机器人智能 体的在线探索规模。arXiv 预印本 arXiv:2610.22496,2026。 URL https://arxiv. org/abs/2610.22496。
+Huang, W., Wang, C., Zhang, R., Li, Y., Wu, J., and Fei‐Fei, L. VoxPoser:用于机器人操作的可组合三维价值 图,结合语言模型。载于《第7届机器人学习会议论文集》, 《机器学习研究论文集》第229卷,第540–562页。P MLR,2023年。URL https://proceedings.mlr. press/v229/huang23b.html。
+Kimi Team, Du, A., Gao, B., Xing, B., Jiang, C., Chen, C., Li, C., Xiao, C., Du, C., Liao, C., et al. Kimi k1.5:使用 大语言模型扩展强化学习。arXiv预印本 arXiv:2501.12599, 2025年。URL https:// arxiv.org/abs/2501.12599。
+Lee, J., Baek, I., Kim, S., Jeon, S., Kim, M., Kim, B., and Kwak, N. RobotUse:分配计算、上下文与决策。arXiv预印 本 arXiv:2610.04929,2026年。URL https://arxiv.org/abs/2610.04929。
+Liang, J.、Huang, W.、Xia, F.、Xu, P.、Hausman, K.、 Ichter, B.、Florence, P. 和 Zeng, A. Code as Policies:用 于具身控制的语言模型程序。arXiv 预印本 arXiv:2209.07753,2022。URL https: // arxiv.org/abs/2209.07753。
+Liu, B.、Zhu, Y.、Gao, C.、Feng, Y.、Liu, Q.、Zhu, Y. 和 Stone, P. LIBERO:面向终身机器人学习的知识迁移 基准测试。载于《神经信息处理系统进展》,第 36 卷, 2023。URL https://arxiv.org/abs/2306.03310。
+Liu, H.、Li, X.、Yao, S.、Shi, P.、Zhou, T.、Huang, J.‐B.、Huang, F. 和 Mao, J. Guava:通过机器人操作测试框 架将前沿 VLM 蒸馏为紧凑型智能体。arXiv 预印本 arXiv:2606.18363,2026a。URL https://arxiv.org/abs/2606.18363。
+Liu, X., Xu, B., Bao, W., Li, M., Bao, W., Chen, C., 和 Shang, Y. AgenticRoboRL:将编码智能体后训练引入智 能体机器人学。arXiv 预印本 arXiv:2610.28589,2026b。 URL https://arxiv. org/abs/2610.28589。
+Lu,R., Wu,Y.,Kou,E., Lin,H., Fu,L., Xiao, W.,Mandlekar, A., Xu, Y., Shi, G., Goldberg, K., 等. ASPIRE:面向 机器人学的智能体/技能发现。arXiv 预印本 arXiv:2607.00272,2026。URL https:// arxiv.org/abs/2607.00272。
+Luo, H., Shen, L., He, H., Wang, Y., Liu, S., Li, W., Tan, N., Cao, X., and Tao, D. O1‐Pruner:面向类 O1 推 理剪枝的长度协调微调。arXiv 预印本 arXiv:2501.12570, 2025。URL https: //arxiv.org/abs/2501.12570。
+Nasiriany, S., Nasiriany, S., Maddukuri, A., and Zhu, Y. RoboCasa365:用于训练和基准测试通用机器人 的大规模仿真框架。arXiv 预印本 arXiv:2603.04356, 2026。URL https:// arxiv.org/abs/2603.04356。
+NVIDIA。RoboLab 排行榜,2026。URL https://research.nvidia.com/labs/ srl/projects/robolab/leaderboard.html。
+NVIDIA, Bjorck, J., Casta ̃neda, F., Cherniadev, N., Da, X., Ding, R., Fan, L. J., Fang, Y., Fox, D., Hu, F., Huang, S., Jang, J., Jiang, Z., Kautz, J., Kundalia, K., Lao, L., Li, Z., Lin, Z., Lin, K., Liu, G., Llontop, E., Magne, L., Mandlekar, A., Narayan, A., Nasiriany,S., Reed, S., Tan, Y. L., Wang, G., Wang, Z., Wang, J., Wang, Q., Xiang, J., Xie, Y., Xu, Y., Xu, Z., Ye, S., Yu, Z., Zhang, A., Zhang, H., Zhao, Y., Z heng, R., and Zhu, Y. GR00T N1:面向通用人形机器人的开放基 础模型。arXiv 预印本 arXiv:2503.14734,2025。URL https://arxiv.org/abs/2503.14734。
+OpenAI。GPT‐6 Astra:新一代智能,2026。URL: https://openai.com/index/ gpt‐6‐astra/。
+Physical Intelligence, Amin, A., Aniceto, R., Balakrishna, A., Black, K., Conley, K., Connors, G., Darpinian, J., Dhabalia, K., DiCarlo, J., Driess, D., Equi, M., Esmail, A., Fang, Y., Finn, C., Glossop, C., Godden, T., Gory‐ achev, I., Groom, L., Hancock, H., Hausman, K., Hussein, G., Ichter, B., Jakubczak, S., Jen, R., Jones, T., Katz, B., Ke, L., Kuchi, C., Lamb, M., LeBlanc, D., Levine, S., Li‐Bell, A., Lu, Y., Mano, V., Mothukuri, M., Nair, S., Pertsch, K., Ren, A. Z., Sharma, C., Shi, L. X., Smith, L., Springenberg, J. T., Stachowicz, K., Stoeckle, W., Swerdlow, A., Tanner, J., Torne, M., Vuong, Q., Walling, A., Wang, H., Williams, B., Yoo, S., Yu, L., Zhilinsky, U.,以及 Zhou, Z. π∗
+0.6:一种从经验 中学习的 VLA。arXiv 预印本 arXiv:2511.14759,2025a。URL: https://arxiv.org/abs/2511.14759。
+Physical Intelligence, Black, K., Brown, N.,Darpinian, J., Dhabalia, K., Driess, D., Esmail, A., Equi, M., Finn, C., Fusai, N., Galliker, M. Y., Ghosh, D., Groom, L.,
+11
+
+
+Fast-RUA: Post-Training a Real-Time Robot-Use Agent
+Hausman, K., Ichter, B., Jakubczak, S., Jones, T., Ke, L., LeBlanc, D., Levine, S., Li-Bell, A., Mothukuri, M., Nair, S., Pertsch, K., Ren, A. Z., Shi, L. X., Smith, L., Springenberg, J. T., Stachowicz, K., Tanner, J., Vuong, Q., Walke, H., Walling, A., Wang, H., Yu, L., and Zhilinsky, U. π0.5: A vision-language-action model with open-world generalization.arXiv preprint arXiv:2504.16054, 2025b. URL https://arxiv.org/abs/2504.16054.
+Pikus, B., Saunders, D., Mironenco, M., Mohammadi, S., Mathew, M., Zhu, S., Makkar, D., Huang, X., Li, Q., Narasimhaswamy, S., Cen, S., Xu, D., Buch, S., and Neff, T. Pretraining knows what, simulation teaches how: Compositional generalization for agentic robotics. arXiv preprint arXiv:2610.35817, 2026. URL https: //arxiv.org/abs/2610.35817.
+Qi, Z., Liu, X., Iong, I. L., Lai, H., Sun, X., Sun, J., Yang, X., Yang, Y., Yao, S., Xu, W., Tang, J., and Dong, Y. WebRL: Training LLM web agents via self-evolving online curriculum reinforcement learning. InInternational Conference on Learning Representations, 2025.
+Qwen Team. Qwen3.8-27B. Hugging Face model card, 2026. URL https://huggingface.co/Qwen/ Qwen3.8-27B.
+Shao, Z., Wang, P., Zhu, Q., Xu, R., Song, J., Bi, X., Zhang, H., Zhang, M., Li, Y. K., Wu, Y., and Guo, D. DeepSeekMath: Pushing the limits of mathematical reasoning in open language models.arXiv preprint arXiv:2402.03300, 2024. URL https://arxiv. org/abs/2402.03300.
+Shenfeld, I., Pari, J., and Agrawal, P. RL’s razor: Why online reinforcement learning forgets less. InInternational Conference on Learning Representations, 2026.
+Si, R., Bi, J., Yang, S., Ni, R., Huang, W., Wang, Q., Jiang, S., Zhang, Y., Ruan, F., Zhang, K., Wang, D., Li, X., Feng, H., Dong, Z., and Zhou, D. Fewer tokens, better action: GPT-6 Astra robot agents with 14% higher success rate but 65% fewer tokens.arXiv preprint arXiv:2610.01939, 2026. URL https:// arxiv.org/abs/2610.01939.
+Tang, J., Zhang, Z., Guo, J., Zhao, F., Zhao, Y., Li, Z., Li, X., Zhao, Y., Bian, S., Liu, Z., and Han, S. Training reasoning models in simulation to natively use real robots. arXiv preprint arXiv:2611.18562, 2026. URL https: //arxiv.org/abs/2611.18562.
+Wang, H., Zou, H., Song, H., Feng, J., Fang, J., Lu, J., Liu, L., Luo, Q., Liang, S., Huang, S., et al. UI-TARS-2 technical report: Advancing GUI agent with multi-turn reinforcement learning.arXiv preprint arXiv:2509.02544, 2025. URL https://arxiv. org/abs/2509.02544.
+Wang, X., Chen, Y., Yuan, L., Zhang, Y., Li, Y., Peng, H., and Ji, H. Executable code actions elicit better LLM agents. InProceedings of the 41st International Conference on Machine Learning, volume 235 ofProceedings of Machine Learning Research, pp. 50208–50232. PMLR, 2024. URL https://proceedings.mlr.press/ v235/wang24h.html.
+Wiedmann, L., Zohar, O., Mahla, A., Wang, X., Li, R., Frere, T., von Werra, L., Gosthipaty, A. R., and Marafioti, A. FineVision: Open data is all you need.arXiv preprint arXiv:2510.17269, 2025. URL https:// arxiv.org/abs/2510.17269.
+xAI. RealWorldQA, 2024. URL https: //huggingface.co/datasets/xai-org/ RealworldQA.
+Xie, T., Zhang, D., Chen, J., Li, X., Zhao, S., Cao, R., Hua, T. J., Cheng, Z., Shin, D., Lei, F., et al. OSWorld: Benchmarking multimodal agents for open-ended tasks in real computer environments. InAdvances in Neural Information Processing Systems, volume 37, 2024.
+Yang, J. X., Khetan, A., and Zhang, S. Astranomy: An empirical study of GPT-6 Astra as a native robot policy. Technical report, NVIDIA Seattle Robotics Lab, 2026a. URL https://research.nvidia.com/ labs/srl/projects/astranomy/. CoRL 2026 Late Breaking Results.
+Yang, X., Dagli, R., Zook, A., Hadfield, H., Goyal, A., Birchfield, S., Ramos, F., and Tremblay, J. RoboLab: A high-fidelity simulation benchmark for analysis of task generalist policies.arXiv preprint arXiv:2604.09860,
+2026b. URL https://arxiv.org/abs/2604. 09860.
+Yang, Y., Chen, S., Gao, J., and Zhang, H. ORA: Open robot-use agents, 2026c. URL https://haoailab. com/blogs/ora/.
+Ye, S., Ge, Y., Zheng, K., Gao, S., Yu, S., Kurian, G., Indupuru, S., Tan, Y. L., Zhu, C., Xiang, J., Malik, A., Lee, K., Liang, W., Ranawaka, N., Gu, J., Xu, Y., Wang, G., Hu, F., Narayan, A., Bjorck, J., Wang, J., Kim, G., Niu, D., Zheng, R., Xie, Y., Wu, J., Wang, Q., Julian, R., Xu, D., Du, Y., Chebotar, Y., Reed, S., Kautz, J., Zhu, Y., Fan, L. J., and Jang, J. World action models are zero-shot policies.arXiv preprint arXiv:2602.15922, 2026. URL https://arxiv.org/abs/2602.15922.
+Yu, Q., Zhang, Z., Zhu, R., Yuan, Y., Zuo, X., Yue, Y., Dai, W., Fan, T., Liu, G., Liu, J., et al. DAPO: An open-source LLM reinforcement learning system at scale. InAdvances in Neural Information Processing Systems, volume 38, 2025.
+12
+Fast‐RUA:对实时机器人使用智能体进行后训练
+Hausman, K., Ichter, B., Jakubczak, S., Jones, T., Ke, L., LeBlanc, D., Levine, S., Li‐Bell, A., Mothukuri, M., Nair, S., Pertsch, K., Ren, A. Z., Shi, L. X., Smith, L., Springenberg, J. T., Stachowicz, K., Tanner, J., Vuong, Q., Walke, H., Walling, A., Wang, H., Yu, L. 和 Zhilinsky, U. π0.5:一种具有开放世界泛化能力的视觉‐语言‐动作模型。 arXiv预印本 arXiv:2504.16054,2025b。URL https://arxiv.org/abs/2504.16054。
+Pikus, B., Saunders, D., Mironenco, M., Mohammadi, S., Mathew, M., Zhu, S., Makkar, D., Huang, X., Li, Q., Narasimhaswamy, S., Cen, S., Xu, D., Buch, S., and Neff, T. 预训练知道做什么,仿真教会怎么做:面向智能体机 器人技术的组合泛化。arXiv 预印本 arXiv:2610.35817, 2026。URL https: //arxiv.org/abs/2610.35817。
+Qi, Z., Liu, X., Iong, I. L., Lai, H., Sun, X., Sun, J., Yang, X., Yang, Y., Yao, S., Xu, W., Tang, J., and Dong, Y. WebRL:通过自进化在线课程强化学习训练 LLM Web 智能体。载于《国际学习表征会议》,2025。
+Qwen 团队。Qwen3.8‐27B。Hugging Face 模型卡,2026。 URL https://huggingface.co/Qwen/ Qwen3.8‐27B。
+Shao, Z.、Wang, P.、Zhu, Q.、Xu, R.、Song, J.、Bi, X.、Zhang, H.、Zhang, M.、Li, Y. K.、Wu, Y. 和 Guo, D.。DeepSeekMath:推动开放语言模型数学推理的 极限。arXiv 预印本 arXiv:2402.03300,2024。URL https://arxiv. org/abs/2402.03300。
+Shenfeld, I.、Pari, J. 和 Agrawal, P.。RL 的剃刀:为什 么在线强化学习遗忘更少。载于国际学习表征会议,2026。
+Si, R.、Bi, J.、Yang, S.、Ni, R.、Huang, W.、Wang, Q.、 Jiang, S.、Zhang, Y.、Ruan, F.、Zhang, K.、Wang, D.、 Li, X.、Feng, H.、Dong, Z. 和 Zhou, D.。更少 token,更好 动作:成功率提高 14% 但 token 数减少 65% 的 GPT‐6 Astra 机器人智能体。arXiv 预印本 arXiv:2610.01939, 2026。URL https:// arxiv.org/abs/2610.01939。
+Tang, J., Zhang, Z., Guo, J., Zhao, F., Zhao, Y., Li, Z., Li, X., Zhao, Y., Bian, S., Liu, Z., and Han, S. 在仿真中训练推 理模型以原生使用真实机器人。arXiv 预印本 arXiv:2611.18562, 2026. URL https: // arxiv.org/abs/2611.18562.
+Wang, H., Zou, H., Song, H., Feng, J., Fang, J., Lu, J., Liu, L., Luo, Q., Liang, S., Huang, S., 等。UI‐TARS‐2 技术报告:通过多轮强化学习提升 GUI 智能体。arXiv 预 印本 arXiv:2509.02544,2025。URL https://arxiv. org/abs/2509.02544。
+Wang, X., Chen, Y., Yuan, L., Zhang, Y., Li, Y., Pe ng, H., 和 Ji, H. 可执行代码动作能激发更优的 LLM 智能 体。载于《第 41 届国际机器学习会议论文集》,《机器学 习研究论文集》第 235 卷,第 50208–50232 页。PMLR, 2024。URL https://proceedings.mlr.press/ v235/wang24h.html。
+Wiedmann, L., Zohar, O., Mahla, A., Wang, X., Li, R., Frere, T., von Werra, L., Gosthipaty, A. R., and Marafioti, A. FineVision:开放数据就是你所需要的一切。arXiv 预 印本 arXiv:2510.17269, 2025. URL https:// arxiv.org/abs/2510.17269.
+xAI. RealWorldQA, 2024. 网址https: // huggingface.co/datasets/xai‐org/ RealworldQA.
+Xie, T., Zhang, D., Chen, J., Li, X., Zhao, S., Cao, R., Hua, T. J., Cheng, Z., Shin, D., Lei, F., 等. OSWorld: 在真实计算机环境中对开放式任务进行多模态智能体基准测 试. 载于《神经信息处理系统进展》,第 37 卷,2024。
+Yang, J. X., Khetan, A., 和 Zhang, S. Astranomy: GPT‐6 Astra 作为原生机器人策略的实证研究. 技术报告, NVIDIA 西雅图机器人实验室,2026a. URL https://research.nvidia.com/ labs/srl/projects/astranomy/. CoRL 2026 最新突破成果。
+Yang, X., Dagli, R., Zook, A., Hadfield, H., Goyal, A., Birchfield, S., Ramos, F., 和 Tremblay, J. RoboLab: 用于分析任务通用策略的高保真仿真基准. arXiv 预印本 arXiv:2604.09860,2026b. URL https://arxiv.org/abs/2604. 09860.
+Yang, Y., Chen, S., Gao, J., 和 Zhang, H. ORA:开放机器人 使用智能体,2026c。URL https://haoailab. com/blogs/ora/。
+Ye, S., Ge, Y., Zheng, K., Gao, S., Yu, S., Kurian, G., Indupuru, S., Tan, Y. L., Zhu, C., Xiang, J., Malik, A., Lee, K., Liang, W., Ranawaka, N., Gu, J., Xu, Y., Wang, G., Hu, F., Narayan, A., Bjorck, J., Wang, J., Kim, G., Niu, D., Zheng, R., Xie, Y., Wu, J., Wang, Q., Julian, R., Xu, D., Du, Y., Chebotar, Y., Reed, S., Kautz, J., Zhu, Y., Fan, L. J., 和 Jang, J. 世界动作模型即零样本策略。arXiv 预印本 arXiv:2602.15922,2026。URL https://arxiv.org/abs/2602.15922。
+Yu, Q., Zhang, Z., Zhu, R., Yuan, Y., Zuo, X., Yue, Y., Dai, W., Fan, T., Liu, G., Liu, J., 等. DAPO:一种开 源的规模化LLM强化学习系统. 载于《神经信息处理系统进 展》,第38卷,2025年。
+12
+
+
+Fast-RUA: Post-Training a Real-Time Robot-Use Agent
+Yuan, J., Zuo, Y., Huang, X., Zhang, W., Park, K., Yang, J., Zhang, T., Chen, R., Ouyang, Y., He, B., Lv, X., Wu, H., Liu, J., Zhao, J., Luo, T., Li, H., Qian, C., Ge, J., Gao, H.-a., Yang, K., Deng, J., Xu, Q., Huang, S., Zhou, B., Xu, M., Liu, Z., Abbeel, P., and Ding, N. Democratizing robot-use agents: A unified harness with open models. arXiv preprint arXiv:2611.01560, 2026. URL https: //arxiv.org/abs/2611.01560.
+Yue, X., Ni, Y., Zhang, K., Zheng, T., Liu, R., Zhang, G., Stevens, S., Jiang, D., Ren, W., Sun, Y., Wei, C., Yu, B., Yuan, R., Sun, R., Yin, M., Zheng, B., Yang, Z., Liu, Y., Huang, W., Sun, H., Su, Y., and Chen, W. MMMU: A massive multi-discipline multimodal understanding and reasoning benchmark for expert AGI. InProceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, pp. 9556–9567, 2024. URL https: //arxiv.org/abs/2311.16502.
+Zhang, W., Wang, K., Ouyang, Y., Huang, X., Li, L., Su, K., Jin, W., Chai, W., Liang, H., Dou, Z., Chen, Y., and Chen, T. An unexpected robot policy: Early evaluations of GPT-6 Astra on RoboDojo and beyond. arXiv preprint arXiv:2609.24170, 2026a. URL https: //arxiv.org/abs/2609.24170.
+Zhang, Y., Zhang, H., Gao, F., Li, X., Liu, Z., Nie, Y., Zhu, C., Qiu, J., Yan, Y., Liu, J., et al. Harness VLA: Steering frozen VLAs into reliable manipulation primitives via memory-guided agents.arXiv preprint
+arXiv:2607.08448, 2026b. URL https://arxiv. org/abs/2607.08448.
+Zhou, S., Xu, F. F., Zhu, H., Zhou, X., Lo, R., Sridhar, A., Cheng, X., Ou, T., Bisk, Y., Fried, D., Alon, U., and Neubig, G. WebArena: A realistic web environment for building autonomous agents. InInternational Conference on Learning Representations, 2024.
+Zhou, X., Xu, Y., Tie, G., Chen, Y., Zhang, G., Chu, D., Zhou, P., and Sun, L. LIBERO-PRO: Towards robust and fair evaluation of vision-language-action models beyond memorization.arXiv preprint arXiv:2510.03827, 2025. URLhttps://arxiv.org/abs/2510.03827.
+13
+Fast‐RUA:对实时机器人使用智能体进行后训练
+Yuan, J., Zuo, Y., Huang, X., Zhang, W., Park, K., Yang, J., Zhang, T., Chen, R., Ouyang, Y., He, B., Lv, X., Wu, H., Liu, J., Zhao, J., Luo, T., Li, H., Qian, C., Ge, J., Gao, H.‐a., Yang, K., Deng, J., Xu, Q., Huang, S., Zhou, B., Xu, M., Liu, Z., Abbeel, P. 和 Ding, N. 推动机器人使用智能体普及: 一套搭配开放模型的统一框架. arXiv预印本 arXiv:2611.01560, 2026年。URL https: //arxiv.org/abs/2611.01560。
+Yue, X., Ni, Y., Zhang, K., Zheng, T., Liu, R., Zhang, G., Stevens, S., Jiang, D., Ren, W., Sun, Y., Wei, C., Yu, B., Yuan, R., Sun, R., Yin, M., Zheng, B., Yang, Z., Liu, Y., Huang, W., Sun, H., Su, Y. 和 Chen, W. MMMU:面向专家级AGI的大规模多学科多模态理解与推 理基准。载于 IEEE/CVF 计算机视觉与模式识别会议论文 集,第9556–9567页,2024年。网址 https: // arxiv.org/abs/2311.16502。
+Zhang, W., Wang, K., Ouyang, Y., Huang, X., Li, L., Su, K., Jin, W., Chai, W., Liang, H., Dou, Z., Chen, Y. 和 Chen, T. 出 人意料的机器人策略:GPT‐6 Astra 在 RoboDojo 及更广场景上的 早期评估。arXiv 预印本 arXiv:2609.24170,2026a。网址 https: //arxiv.org/abs/2609.24170。
+Zhang, Y., Zhang, H., Gao, F., Li, X., Liu, Z., Nie, Y., Zhu, C., Qiu, J., Yan, Y., Liu, J. 等. Harness VLA:通过 记忆引导的智能体将冻结的 VLA 引导为可靠的操作原语。 arXiv 预印本 arXiv:2607.08448,2026b。URL https://arxiv. org/abs/2607.08448。
+Zhou, S., Xu, F. F., Zhu, H., Zhou, X., Lo, R., Sridhar, A., Cheng, X., Ou, T., Bisk, Y., Fried, D., Alon, U. 和 Neubig, G. WebArena:用于构建自主智能体 的真实网络环境。载于《国际学习表征会议》,2024。
+Zhou, X., Xu, Y., Tie, G., Chen, Y., Zhang, G., Chu, D., Zhou, P. 和 Sun, L. LIBERO‐PRO:迈向超越记忆的视觉‐语 言‐动作模型的稳健且公平评估。arXiv 预印本 arXiv:2510.03827,2025。URL https://arxiv.org/abs/2510.03827。
+13
