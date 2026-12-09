@@ -1,0 +1,5 @@
+# Zotero 生成的缓存/临时文件（每次使用都会变化，不纳入版本管理）
+.zotero-ft-cache
+.zotero-ft-unprocessed
+.zotero-reader-state
+.zotero-sdt-cache
